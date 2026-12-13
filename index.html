@@ -1091,6 +1091,24 @@
   .srs-bars b{ display:block; height:100%; background:var(--sage); border-radius:6px; }
   .srs-bars b.n{ background:#3F6FB5; } .srs-bars b.l{ background:#B5543A; } .srs-bars b.r{ background:#5F8A47; } .srs-bars b.y{ background:#8FB478; }
   .srs-bars em{ flex:none; width:34px; font-style:normal; font-weight:900; text-align:left; }
+  .srs-setup{ text-align:center; }
+  .srs-steps{ text-align:right; font-size:12.5px; line-height:2; margin:8px 0 12px; padding-inline-start:20px; }
+  .srs-q{ font-size:13px; font-weight:900; color:var(--sage-deep); margin:0 0 8px; }
+  .srs-choices{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .srs-choices button{ position:relative; display:flex; flex-direction:column; align-items:center; padding:12px 6px; border:1.5px solid var(--sage-pale); border-radius:14px; background:var(--card); font:inherit; color:var(--ink); cursor:pointer; }
+  .srs-choices button.on{ border-color:var(--sage-deep); background:var(--sage-pale-2); }
+  .srs-choices b{ font-size:20px; color:var(--sage-deep); } .srs-choices span{ font-size:11.5px; color:var(--ink-soft); }
+  .srs-choices em{ position:absolute; top:5px; right:7px; font-style:normal; font-size:9.5px; font-weight:900; color:#fff; background:var(--sage); border-radius:6px; padding:1px 6px; }
+  .srs-custom{ display:flex; gap:8px; justify-content:center; margin:10px 0 0; } .srs-custom input{ width:110px; text-align:center; border:1px solid var(--sage-pale); border-radius:10px; font:inherit; padding:6px; }
+  .srs-plan-top{ text-align:center; margin-bottom:10px; } .srs-plan-top p{ font-size:12.5px; margin:8px 0 0; line-height:1.8; }
+  .srs-plan-num{ font-size:13px; margin-bottom:6px; } .srs-plan-num b{ font-size:22px; color:var(--sage-deep); } .srs-plan-num span{ font-weight:900; color:var(--sage-deep); margin-inline-start:6px; }
+  .srs-plan{ margin-top:14px; border-top:1px dashed var(--sage-pale); padding-top:10px; text-align:center; }
+  .srs-plan h3{ margin:0 0 8px; font-size:14px; color:var(--sage-deep); }
+  .srs-plan table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .srs-plan th{ font-size:11px; color:var(--ink-soft); padding:4px; } .srs-plan td{ padding:7px 4px; border-top:1px solid var(--sage-pale-2); }
+  .srs-plan td:first-child{ text-align:right; } .srs-plan td small{ display:block; font-size:10px; color:var(--ink-soft); }
+  .srs-plan tr.now td{ background:var(--sage-pale); font-weight:900; } .srs-plan tr.past td{ opacity:.55; }
+  .srs-plan p{ font-size:11.5px; color:var(--ink-soft); line-height:1.8; margin:8px 0 4px; }
   .srs-restart{ background:none; border:0; color:var(--sage-deep); font:inherit; font-size:11.5px; text-decoration:underline; margin-top:6px; cursor:pointer; }
   .srs-deck-name{ text-align:center; font-weight:900; color:var(--sage-deep); margin-bottom:8px; }
   .srs-left{ text-align:center; font-size:13px; margin-bottom:8px; }
@@ -2111,13 +2129,88 @@ function renderSrsStats(){
     ${box('أزرار الإجابة', bars([['مجددًا', btn[0], 'l'], ['صعب', btn[1]], ['جيد', btn[2], 'r'], ['سهل', btn[3], 'n']]))}
   </div>`;
 }
+/* ---- خطتي: يختار الطالب عدد البطاقات الجديدة كل يوم، ويرى تقدّمه وجدول أيامه وموعد ختمه ---- */
+const SRS_PLAN_CHOICES = [10, 20, 30, 50];
+let SRS_PLAN_EDIT = false, SRS_PLAN_ALL = false;
+function srsPlanState(cid){
+  const keys = srsKeys(cid), cards = keys.map(k => SRS.cards[k]).filter(c => !(c && c.susp));
+  const total = cards.length, left = cards.filter(c => !c || c.st === 'new').length;
+  const per = Math.max(1, srsOpts(cid).newPerDay), done = srsDay(cid).nw;
+  const todayLeft = Math.min(left, Math.max(0, per - done));
+  const more = Math.ceil((left - todayLeft) / per);            /* أيام بعد اليوم */
+  return { total, left, learned: total - left, per, done, todayLeft, more, cards };
+}
+const srsDayName = (d, today) => {
+  if(d === today) return 'اليوم'; if(d === today + 1) return 'غدًا'; if(d === today - 1) return 'أمس';
+  return new Date(d * 86400000).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { weekday:'long', timeZone:'UTC' });
+};
+const srsDate = d => new Date(d * 86400000).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day:'numeric', month:'long', timeZone:'UTC' });
+const srsDaysWord = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : rvNum(n) + (n <= 10 ? ' أيام' : ' يومًا');
+function srsPlanChoose(cid, n){
+  n = parseInt(n, 10); if(!(n >= 1)) { showToast('اكتب عددًا صحيحًا'); return; }
+  const o = SRS.opts[cid] = SRS.opts[cid] || {};
+  o.newPerDay = Math.min(999, n); o.planned = true; SRS_PLAN_EDIT = false; srsSave(); render();
+}
+function srsPlanSetup(cid){
+  const pl = srsPlanState(cid), cur = (SRS.opts[cid] || {}).planned ? pl.per : 0;
+  const days = n => Math.max(1, Math.ceil(pl.left / n));
+  return `
+  <div class="srs-panel srs-setup">
+    <b class="srs-title">${cur ? 'غيّر خطتك' : 'اختر خطتك'}</b>
+    <ol class="srs-steps">
+      <li>ذاكر درسك أولًا.</li>
+      <li>تأتيك كل يوم بطاقات جديدة بالعدد الذي تختاره، ومعها ما حان وقت مراجعته.</li>
+      <li>أجب في ذهنك، ثم أظهر الجواب، وقيّم نفسك بصدق.</li>
+    </ol>
+    <p class="srs-q">كم بطاقة جديدة تريد كل يوم؟ (الباقي لك: ${rvNum(pl.left)})</p>
+    <div class="srs-choices">${SRS_PLAN_CHOICES.map(n => `<button class="${n === cur ? 'on' : ''}" onclick="srsPlanChoose('${cid}',${n})"><b>${rvNum(n)}</b><span>تختم في ${srsDaysWord(days(n))}</span>${n === 20 ? '<em>المقترح</em>' : ''}</button>`).join('')}</div>
+    <div class="srs-custom"><input type="number" id="srs-custom-n" min="1" max="999" placeholder="عدد آخر"><button class="btn btn-ghost btn-sm" onclick="srsPlanChoose('${cid}', document.getElementById('srs-custom-n').value)">اعتمد</button></div>
+    ${cur ? `<button class="srs-optional" onclick="SRS_PLAN_EDIT = false; render()">إلغاء</button>` : ''}
+  </div>`;
+}
+function srsPlanSummary(cid){
+  const pl = srsPlanState(cid), today = srsToday(), pct = pl.total ? Math.round(pl.learned / pl.total * 100) : 0;
+  return `
+  <div class="srs-plan-top">
+    <div class="srs-plan-num"><b>${rvNum(pl.learned)}</b> من ${rvNum(pl.total)} بطاقة <span>${rvNum(pct)}٪</span></div>
+    <div class="progress-bar"><div style="width:${pct}%"></div></div>
+    <p>${pl.left ? `${rvNum(pl.per)} جديدة كل يوم، وتختم ${pl.more ? 'بعد ' + srsDaysWord(pl.more) + ' (' + srsDate(today + pl.more) + ')' : 'اليوم إن شاء الله'}.` : 'مررت على البطاقات كلها، واستمر على المراجعة للتثبيت.'}</p>
+  </div>`;
+}
+function srsPlanTable(cid){
+  const pl = srsPlanState(cid), today = srsToday(), L = SRS.log[cid] || {};
+  const due = d => pl.cards.filter(c => c && c.st === 'review' && (d === today ? c.due <= today : c.due === d)).length;
+  const row = (d, nw, rev, state, cls) => `<tr class="${cls}"><td><b>${srsDayName(d, today)}</b><small>${srsDate(d)}</small></td><td>${nw}</td><td>${rev}</td><td>${state}</td></tr>`;
+  let rows = '';
+  Object.keys(L).map(Number).filter(d => d < today && L[d].n).sort((a,b) => a - b).slice(SRS_PLAN_ALL ? 0 : -2)
+    .forEach(d => rows += row(d, rvNum(L[d].nw || 0), rvNum(L[d].n - (L[d].nw || 0)), '✓', 'past'));
+  const q = srsQueue(cid);
+  rows += row(today, rvNum(pl.done + pl.todayLeft), rvNum(due(today)), q.next ? (L[today] && L[today].n ? 'أكمل' : 'ابدأ') : '✓ تم', 'now');
+  let left = pl.left - pl.todayLeft;
+  const last = today + (SRS_PLAN_ALL ? Math.max(pl.more, 1) : Math.min(pl.more, 5));
+  for(let d = today + 1; d <= last; d++){
+    const n = Math.min(pl.per, left); left -= n;
+    rows += row(d, rvNum(n), rvNum(due(d)), n && !left ? 'الختم' : '', '');
+  }
+  return `
+  <div class="srs-plan">
+    <h3>جدولك</h3>
+    <table><thead><tr><th>اليوم</th><th>جديدة</th><th>مراجعة</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    ${pl.more > 5 || SRS_PLAN_ALL ? `<button class="srs-optional" onclick="SRS_PLAN_ALL = !SRS_PLAN_ALL; render()">${SRS_PLAN_ALL ? 'اختصر الجدول' : 'اعرض الجدول كاملًا'}</button>` : ''}
+    <p>عمود «المراجعة» يزيد كلما تعلّمت بطاقات جديدة. وإن فاتك يوم تأخر موعد الختم، والجدول يعيد حسابه وحده.</p>
+    <button class="srs-optional" onclick="SRS_PLAN_EDIT = true; render()">غيّر عدد البطاقات</button>
+  </div>`;
+}
 function srsPanel(cid){
   if(!SRS_COURSES.includes(cid) || !rvLessons(cid).length) return '';
+  if(!(SRS.opts[cid] || {}).planned || SRS_PLAN_EDIT) return srsPlanSetup(cid);
   const o = srsOpts(cid), susp = srsQueue(cid).susp;
   return `
   <div class="srs-panel">
+    ${srsPlanSummary(cid)}
     ${srsDeckRow(cid, null, '', `<button class="srs-more${SRS_SHOW_LESSONS ? ' open' : ''}" aria-expanded="${SRS_SHOW_LESSONS}" onclick="SRS_SHOW_LESSONS = !SRS_SHOW_LESSONS; render()"><span>الدروس (${rvNum(rvLessons(cid).length)})</span><i>▾</i></button>`)}
     ${SRS_SHOW_LESSONS ? rvLessons(cid).map((l, i)=> srsDeckRow(cid, l.id, 'الدرس ' + rvNum(i + 1) + ': ' + l.title)).join('') : ''}
+    ${srsPlanTable(cid)}
     <p class="srs-today">${srsTodayLine(cid)}</p>
     <button class="btn btn-ghost btn-sm srs-stats-btn" onclick="setView('rvstats',{rvCourseId:'${cid}'})">${RV_ICON_CHART} الإحصاءات</button>
     <details class="srs-opts"><summary>خيارات الرزمة</summary>
@@ -2135,7 +2228,7 @@ function srsEachKey(cid, fn){ srsKeys(cid).forEach(fn); }
 function srsUnsuspend(cid){ srsEachKey(cid, k=>{ if(SRS.cards[k]) delete SRS.cards[k].susp; }); srsSave(); render(); }
 function srsReset(cid){
   if(!confirm('ستُصفَّر إحصائيات بطاقات هذا المقرر وتقدّمها في هذا الجهاز، وتبقى النجوم. هل تريد المتابعة؟')) return;
-  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid]; delete SRS.log[cid];
+  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid]; delete SRS.log[cid]; if(SRS.opts[cid]) delete SRS.opts[cid].planned;
   Object.keys(SRS.cram).forEach(k=>{ if(k.startsWith(cid + '|')) delete SRS.cram[k]; });
   Object.keys(RV_STORE.progress).forEach(k=>{ if(k.startsWith('L|' + cid + '|')) delete RV_STORE.progress[k]; });
   Object.keys(RV_STORE.lessons).forEach(k=>{ if(k.startsWith(cid + '|')) delete RV_STORE.lessons[k]; });
@@ -2196,7 +2289,7 @@ const srsLogCopy = cid => { const x = (SRS.log[cid] || {})[srsToday()]; return x
 function srsLogRestore(cid, snap){ const L = SRS.log[cid] = SRS.log[cid] || {}; if(snap) L[srsToday()] = JSON.parse(snap); else delete L[srsToday()]; }
 function srsLog(cid, type, rating, sec){
   const L = SRS.log[cid] = SRS.log[cid] || {}, t = srsToday();
-  const x = L[t] = L[t] || { n:0, again:0, sec:0, learn:0, review:0, relearn:0, cram:0, btn:[0,0,0,0] };
+  const x = L[t] = L[t] || { n:0, nw:0, again:0, sec:0, learn:0, review:0, relearn:0, cram:0, btn:[0,0,0,0] };
   x.n++; x.sec += sec; x[type]++; x.btn[rating - 1]++; if(rating === 1) x.again++;
 }
 function srsAnswer(rating){
@@ -2206,6 +2299,7 @@ function srsAnswer(rating){
   s.undo[s.undo.length - 1].ok = rating > 1;
   s.undo[s.undo.length - 1].log = srsLogCopy(s.cid);
   srsLog(s.cid, !old || old.st === 'new' ? 'learn' : old.st, rating, Math.min(60, (Date.now() - s.t0) / 1000));
+  if(!old || old.st === 'new'){ const x = SRS.log[s.cid][srsToday()]; x.nw = (x.nw || 0) + 1; }
   if(!old || old.st === 'new'){ d.nw++; d.sinceNew = 0; }
   else if(old.st === 'review'){ d.rev++; d.sinceNew++; }
   SRS.cards[key] = srsSchedule(old, rating, Date.now(), key + '|' + ((old && old.reps) || 0), srsOpts(s.cid).retention);
@@ -2269,6 +2363,7 @@ function renderSrs(){
     return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">${s.cram ? 'تقبّل الله، أتممت الجلسة كاملة' : 'أحسنت! أنهيت هذه الرزمة لهذا اليوم'}</div>
       <p>${msg}</p>
       <p class="srs-today">${srsTodayLine(s.cid)}</p>
+      ${!s.cram && srsPlanState(s.cid).left ? `<p class="srs-today">غدًا لك ${rvNum(Math.min(srsPlanState(s.cid).per, srsPlanState(s.cid).left - srsPlanState(s.cid).todayLeft))} بطاقة جديدة.</p>` : ''}
       <div class="rv-mode-actions" style="justify-content:center;">${undo}<button class="btn btn-primary" onclick="srsBack()">تم</button></div></div></div>`;
   }
   const base = srsBase(s.key), blank = srsBlankNo(s.key), it = rvFindCard(base), c = SRS.cards[s.key], now = Date.now();
@@ -2759,6 +2854,7 @@ function renderHelpModal(){
         <h3>كيف تعمل البطاقات؟</h3>
         <p class="srs-help-p">ادخل المقرر، وادرسه كاملًا، أو اضغط سهم الدروس واختر <b>درسًا</b>، ثم:</p>
         <p class="srs-help-p"><b>التكرار المتباعد</b> هو الأساس، وهو <b>للمراجعة والتثبيت لا للحفظ الأول</b>: ذاكر درسك أولًا، ثم ثبّته به؛ يأتيك كل يوم ما تحتاج إلى مراجعته فقط.</p>
+        <p class="srs-help-p">أول دخولك تختار عدد بطاقاتك اليومية، ثم ترى جدولك وموعد ختمك.</p>
         <p class="srs-help-p"><b>الجلسة الكاملة</b> اختيارية، لمن أراد أن يمر على كل البطاقات.</p>
         <p class="srs-help-p">في التكرار المتباعد: فكّر في الجواب، ثم أظهره، واختر بصدق:</p>
         <ul class="srs-help-list">
