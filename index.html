@@ -1019,7 +1019,7 @@
   .rv-new{ display:inline-block; margin-inline-start:6px; background:#D8B04A; color:#4A3A05; font-size:9.5px; font-weight:900; padding:1px 7px; border-radius:999px; vertical-align:1px; animation:rvPulse 1.6s ease-in-out infinite; }
   @keyframes rvPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.14); } }
   /* نافذة الشرح */
-  .rv-help-x{ width:26px !important; height:26px !important; }
+  .rv-help-x{ width:26px !important; height:26px !important; padding:0 !important; display:flex; align-items:center; justify-content:center; }
   .rv-help-list{ list-style:none; padding:0; margin:8px 0 12px; display:flex; flex-direction:column; gap:10px; }
   .rv-help-list li{ display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.85; color:var(--ink); }
   .rv-help-n{ flex:none; width:22px; height:22px; border-radius:50%; background:var(--sage); color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; margin-top:2px; }
@@ -1069,6 +1069,10 @@
   .srs-deck-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13.5px; text-align:right; }
   .srs-deck-head span{ flex:none; font-size:11.5px; color:var(--sage-deep); }
   .srs-deck-btns{ display:flex; gap:8px; } .srs-deck-btns .btn{ flex:1; justify-content:center; }
+  .srs-saved{ font-size:12px; line-height:1.8; margin:0 0 10px; padding:8px 10px; border-radius:10px; background:var(--sage-pale); color:var(--sage-deep); text-align:right; }
+  .srs-more{ width:100%; display:flex; justify-content:center; align-items:center; gap:8px; margin:0 0 10px; padding:10px; border:1px dashed var(--sage); border-radius:12px; background:none; color:var(--sage-deep); font:inherit; font-weight:900; font-size:13px; cursor:pointer; }
+  .srs-more i{ font-style:normal; font-size:16px; transition:transform .2s; } .srs-more.open i{ transform:rotate(180deg); }
+  .srs-help-ways{ margin:8px 0; padding-inline-start:18px; font-size:13px; line-height:2; }
   .srs-restart{ background:none; border:0; color:var(--sage-deep); font:inherit; font-size:11.5px; text-decoration:underline; margin-top:6px; cursor:pointer; }
   .srs-deck-name{ text-align:center; font-weight:900; color:var(--sage-deep); margin-bottom:8px; }
   .srs-left{ text-align:center; font-size:13px; margin-bottom:8px; }
@@ -2035,19 +2039,22 @@ function srsDeckRow(cid, lid, title){
     ${srsCountsHtml(q)}
     <div class="srs-deck-btns">
       <button class="btn btn-primary btn-sm" onclick="srsOpen('${cid}',${srsLidArg(lid)})">${q.next ? 'ادرس الآن' : 'أنهيت اليوم'}</button>
-      <button class="btn btn-ghost btn-sm" onclick="srsCram('${cid}',${srsLidArg(lid)})">${cr && cr.queue.length ? 'أكمل الختم (بقي ' + rvNum(cr.queue.length) + ')' : 'جلسة ختم'}</button>
+      <button class="btn btn-ghost btn-sm" onclick="srsCram('${cid}',${srsLidArg(lid)})">${cr && cr.queue.length ? 'أكمل الجلسة (بقي ' + rvNum(cr.queue.length) + ')' : 'جلسة كاملة'}</button>
     </div>
-    ${cr && cr.queue.length ? `<button class="srs-restart" onclick="srsCram('${cid}',${srsLidArg(lid)},true)">ابدأ الختم من أوله</button>` : ''}
+    ${cr && cr.queue.length ? `<button class="srs-restart" onclick="srsCram('${cid}',${srsLidArg(lid)},true)">ابدأ الجلسة من أولها</button>` : ''}
   </div>`;
 }
+let SRS_SHOW_LESSONS = false;                /* الدروس مطوية حتى يُضغط السهم */
 function srsPanel(cid){
   if(!SRS_COURSES.includes(cid) || !rvLessons(cid).length) return '';
   const o = srsOpts(cid), susp = srsQueue(cid).susp;
   return `
   <div class="srs-panel">
-    <p class="srs-about"><b>ادرس الآن:</b> التكرار المتباعد، يعطيك المستحق فقط.<br><b>جلسة ختم:</b> كل البطاقات بالترتيب في جلسة واحدة، بلا حدّ يومي، ولا تغيّر مواعيد التكرار.</p>
+    <p class="srs-about"><b>ادرس الآن:</b> التكرار المتباعد، يعطيك المستحق فقط.<br><b>جلسة كاملة:</b> كل البطاقات بالترتيب بلا حدّ يومي.</p>
+    <p class="srs-saved">تقدّمك يُحفظ تلقائيًا في هذا الجهاز، فاخرج متى شئت وأكمل من حيث وقفت.</p>
     ${srsDeckRow(cid, null, 'المقرر كله')}
-    ${rvLessons(cid).map((l, i)=> srsDeckRow(cid, l.id, 'الدرس ' + rvNum(i + 1) + ': ' + l.title)).join('')}
+    <button class="srs-more${SRS_SHOW_LESSONS ? ' open' : ''}" aria-expanded="${SRS_SHOW_LESSONS}" onclick="SRS_SHOW_LESSONS = !SRS_SHOW_LESSONS; render()"><span>الدروس (${rvNum(rvLessons(cid).length)})</span><i>▾</i></button>
+    ${SRS_SHOW_LESSONS ? rvLessons(cid).map((l, i)=> srsDeckRow(cid, l.id, 'الدرس ' + rvNum(i + 1) + ': ' + l.title)).join('') : ''}
     <details class="srs-opts"><summary>خيارات الرزمة</summary>
       <label>بطاقات جديدة في اليوم <input type="number" min="0" max="999" value="${o.newPerDay}" onchange="srsSetOpt('${cid}','newPerDay',this.value)"></label>
       <label>نسبة الاستذكار المطلوبة ٪ <input type="number" min="70" max="97" value="${o.retention}" onchange="srsSetOpt('${cid}','retention',this.value)"></label>
@@ -2070,10 +2077,10 @@ function srsOpen(cid, lid){
   rvMaybeSendVisit();
   setView('rvsrs', { rvCourseId:cid, srs:{ cid, lid: lid == null ? null : lid, cram:false, key:null, revealed:false, undo:[], t0:Date.now() } });
 }
-/* جلسة الختم (كالرزمة المصفّاة في أنكي دون إعادة جدولة): «مجددًا» تعيد البطاقة بعد قليل، و«جيد» تخرجها */
+/* الجلسة الكاملة (كالرزمة المصفّاة في أنكي دون إعادة جدولة): «مجددًا» تعيد البطاقة بعد قليل، و«جيد» تخرجها */
 function srsCram(cid, lid, restart){
   const sc = srsScope(cid, lid);
-  if(restart && !confirm('تبدأ الختم من أوله؟')) return;
+  if(restart && !confirm('تبدأ الجلسة من أولها؟')) return;
   if(restart || !SRS.cram[sc] || !SRS.cram[sc].queue.length){
     const q = srsKeys(cid, lid).filter(k => !(SRS.cards[k] && SRS.cards[k].susp));
     SRS.cram[sc] = { queue:q, total:q.length, missed:{} }; srsSave();
@@ -2081,7 +2088,7 @@ function srsCram(cid, lid, restart){
   rvMaybeSendVisit();
   setView('rvsrs', { rvCourseId:cid, srs:{ cid, lid: lid == null ? null : lid, cram:true, key:null, revealed:false, undo:[], t0:Date.now() } });
 }
-/* عند إتمام الختم تُحتسب الدروس في إحصاءات المنصة (أُتمّت، وبلا خطأ إن لم يُضغط «مجددًا») */
+/* عند إتمام الجلسة الكاملة تُحتسب الدروس في إحصاءات المنصة (أُتمّت، وبلا خطأ إن لم يُضغط «مجددًا») */
 function srsCramFinish(cid, lid, cr){
   srsDecks(cid, lid).forEach(l=>{
     const keys = srsKeys(cid, l.id), wrong = keys.filter(k => cr.missed[k]).length, perfect = wrong === 0;
@@ -2165,12 +2172,12 @@ function renderSrs(){
   else if(gone(s.key)) s.key = q.next;
   const undo = s.undo.length ? `<button class="btn btn-ghost btn-sm" onclick="srsUndo()">تراجع</button>` : '';
   const li = rvLessons(s.cid).findIndex(l => String(l.id) === String(s.lid));
-  const name = (s.cram ? 'ختم: ' : '') + (li < 0 ? 'المقرر كله' : 'الدرس ' + rvNum(li + 1));
+  const name = (s.cram ? 'جلسة كاملة: ' : '') + (li < 0 ? 'المقرر كله' : 'الدرس ' + rvNum(li + 1));
   const head = `<button class="back-btn" onclick="srsBack()">${RV_ICON_BACK} رجوع</button><div class="panel"><div class="srs-deck-name">${name}</div>`;
   if(!s.key){
-    const msg = s.cram ? `ختمت ${rvNum(cr.total)} بطاقة. ${Object.keys(cr.missed).length ? 'ضغطت «مجددًا» على ' + rvNum(Object.keys(cr.missed).length) + ' منها.' : 'بلا خطأ.'}`
+    const msg = s.cram ? `مررت على ${rvNum(cr.total)} بطاقة. ${Object.keys(cr.missed).length ? 'ضغطت «مجددًا» على ' + rvNum(Object.keys(cr.missed).length) + ' منها.' : 'بلا خطأ.'}`
                        : (q.newAll ? 'بقية البطاقات الجديدة تأتيك في الأيام القادمة.' : 'عُد غدًا لترى ما استحق من المراجعة.');
-    return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">${s.cram ? 'تقبّل الله، أتممت الختم' : 'أحسنت! أنهيت هذه الرزمة لهذا اليوم'}</div>
+    return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">${s.cram ? 'تقبّل الله، أتممت الجلسة كاملة' : 'أحسنت! أنهيت هذه الرزمة لهذا اليوم'}</div>
       <p>${msg}</p>
       <div class="rv-mode-actions" style="justify-content:center;">${undo}<button class="btn btn-primary" onclick="srsBack()">تم</button></div></div></div>`;
   }
@@ -2641,21 +2648,20 @@ function renderHelpModal(){
       <div class="modal-card rv-help">
         <button class="btn-ghost btn-sm modal-close rv-help-x" onclick="rvCloseHelp()" title="إغلاق">${RV_ICON_CLOSE}</button>
         <h3>كيف تعمل البطاقات؟</h3>
-        <p class="srs-help-p">ادخل المقرر، ثم اختر <b>المقرر كله</b> أو <b>درسًا بعينه</b>، وبعدها إحدى الطريقتين:</p>
-        <h4 class="srs-help-h">ادرس الآن (التكرار المتباعد)</h4>
-        <p class="srs-help-p">طريقة أنكي: كل بطاقة ترجع لك قبل أن تنساها. أجب في ذهنك، ثم «أظهر الجواب»، ثم قيّم نفسك بصدق:</p>
-        <ul class="srs-help-list">
-          <li><b class="again">مجددًا</b><span>ما عرفتها أو أخطأت فيها. ترجع بعد دقيقة تقريبًا.</span></li>
-          <li><b class="hard">صعب</b><span>عرفتها بعد تعب وتردد. ترجع أقرب من «جيد».</span></li>
-          <li><b class="good">جيد</b><span>عرفتها بعد تفكير معتاد، وهو الزر الأساسي.</span></li>
-          <li><b class="easy">سهل</b><span>حضرت فورًا بلا جهد. تتأخر كثيرًا.</span></li>
+        <p class="srs-help-p">ادخل المقرر، واختر <b>المقرر كله</b> أو اضغط السهم واختر <b>درسًا</b>، ثم:</p>
+        <ul class="srs-help-ways">
+          <li><b>ادرس الآن</b> للحفظ: يأتيك كل يوم ما تحتاج إليه فقط.</li>
+          <li><b>جلسة كاملة</b> للمراجعة: تمر على كل البطاقات.</li>
         </ul>
-        <p class="srs-help-p"><b>أهم قاعدة:</b> إن لم تعرف الجواب فاضغط «مجددًا» لا «صعب»؛ فـ«صعب» معناه أنك عرفته.</p>
-        <p class="srs-help-p"><b>مثال البطاقة الجديدة:</b> «جيد» ترجع بعد ١٠ دقائق، ثم «جيد» مرة ثانية ترجع بعد يومين تقريبًا، ثم تتباعد. أما «سهل» من أول مرة فنحو ٨ أيام.</p>
-        <p class="srs-help-p">المدة المكتوبة فوق كل زر هي موعد رجوع البطاقة. الأرقام الثلاثة: <b>جديدة</b> لم ترها، و<b>تعلّم</b> تتكرر اليوم، و<b>مراجعة</b> حان موعدها. يأتيك في اليوم ٢٠ بطاقة جديدة، وتغيّرها من «خيارات الرزمة».</p>
-        <h4 class="srs-help-h">جلسة ختم</h4>
-        <p class="srs-help-p">تمر على كل البطاقات بالترتيب بلا حدّ يومي، ولا تغيّر مواعيد التكرار. «مجددًا» تعيد البطاقة بعد قليل، و«جيد» تخرجها. وإن خرجت أكملت من حيث وقفت.</p>
-        <p class="srs-help-p">النجمة <span class="rv-hi star">${RV_ICON_STAR}</span> للبطاقة المهمة، وعلم الإبلاغ أعلى البطاقة إن وجدت خطأ. وتقدّمك محفوظ في جهازك هذا فقط.</p>
+        <p class="srs-help-p">فكّر في الجواب، ثم أظهره، واختر بصدق:</p>
+        <ul class="srs-help-list">
+          <li><b class="again">مجددًا</b><span>ما عرفته</span></li>
+          <li><b class="hard">صعب</b><span>عرفته بتعب</span></li>
+          <li><b class="good">جيد</b><span>عرفته</span></li>
+          <li><b class="easy">سهل</b><span>عرفته فورًا</span></li>
+        </ul>
+        <p class="srs-help-p">كلما عرفت البطاقة تباعد رجوعها، وإن نسيتها رجعت قريبًا. وفي الجلسة الكاملة زرّان فقط: «مجددًا» و«جيد».</p>
+        <p class="srs-help-p">النجمة <span class="rv-hi star">${RV_ICON_STAR}</span> للمهمة، والعلم للإبلاغ عن خطأ. وتقدّمك يُحفظ تلقائيًا في جهازك.</p>
         <label class="rv-help-check"><input type="checkbox" id="rv-help-dont"> لا تُظهر هذه النافذة مرة أخرى</label>
         <div class="modal-actions"><button class="btn btn-primary btn-sm" onclick="rvCloseHelp()">فهمت</button></div>
       </div>
