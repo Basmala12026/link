@@ -1036,6 +1036,28 @@
   .rv-blank.wait{ opacity:.5; }
   .rv-cloze-card[onclick]{ cursor:pointer; }
 
+  /* ===== التكرار المتباعد ===== */
+  .srs-panel{ border:1.5px solid var(--sage-pale); border-radius:var(--radius); background:var(--cream); padding:12px 14px; margin-top:12px; text-align:center; }
+  .srs-title{ color:var(--sage-deep); font-weight:900; font-size:15px; }
+  .srs-counts{ display:flex; justify-content:center; gap:22px; margin:8px 0 10px; font-size:11px; font-weight:800; color:var(--ink-soft); }
+  .srs-counts span{ display:flex; flex-direction:column; align-items:center; border-bottom:2.5px solid transparent; padding:0 4px 2px; }
+  .srs-counts span.cur{ border-bottom-color:currentColor; }
+  .srs-counts b{ font-size:18px; font-weight:900; }
+  .srs-counts .n b{ color:#3F6FB5; } .srs-counts .l b{ color:#B5543A; } .srs-counts .r b{ color:#4F7A3A; }
+  .srs-start{ width:100%; }
+  .srs-opts{ margin-top:8px; font-size:12px; font-weight:700; color:var(--ink-soft); }
+  .srs-opts summary{ cursor:pointer; }
+  .srs-opts label{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 0; }
+  .srs-opts input{ width:80px; padding:6px; border:1.5px solid var(--sage-pale); border-radius:10px; font:inherit; font-size:16px; text-align:center; background:#fff; }
+  .srs-opts button{ margin:4px; }
+  .srs-answers{ display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-top:14px; }
+  .srs-btn{ border:none; border-radius:14px; padding:8px 2px 10px; font-family:inherit; color:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; box-shadow:var(--shadow); }
+  .srs-btn small{ font-size:11px; font-weight:700; opacity:.92; } .srs-btn b{ font-size:14.5px; font-weight:900; }
+  .srs-btn.again{ background:#B5543A; } .srs-btn.hard{ background:#A87A24; } .srs-btn.good{ background:#5F8A47; } .srs-btn.easy{ background:#3F6FB5; }
+  .srs-btn:active{ transform:scale(.96); }
+  .srs-tools{ display:flex; justify-content:center; gap:10px; margin-top:12px; }
+  .srs-leech{ font-size:11px; font-weight:800; color:#A5472F; background:#FBE3D6; border-radius:999px; padding:2px 10px; }
+
   /* ===== تبويب «تعداد» (للمشرف): خرائط تعداد الأبواب ===== */
   .td{ --td-gold:#C9973F; --td-gold-ink:#3A2C10; --td-gold-pale:#F6EBD3; --td-line:#E4DEC9; --td-line2:#C9C3AB; --td-title:#F0C56E; }
   .td .td-books{ display:flex; gap:8px; overflow-x:auto; margin:0 0 12px; }
@@ -2550,6 +2572,286 @@ REVIEW_DATA['tuhfat-alatfal'] = [
   ];
 })();
 
+/* السيرة: الدرسان الأول والثاني (شرح الأرجوزة المئية — من ملف المقرر) */
+REVIEW_DATA['seerah'] = [
+  { id:1, title:'المقدمة والمولد والطفولة', cards:[
+      {"n": 1, "t": "flip", "g": "مقدمة الأرجوزة", "h": "التعريف بالمنظومة", "f": "ما اسم الأرجوزة المقررة في مادة السيرة؟", "b": "«الأرجوزة المئية في ذكر حال أشرف البرية»", "nm": 1},
+      {"n": 2, "t": "flip", "g": "مقدمة الأرجوزة", "h": "التعريف بالمنظومة", "f": "لماذا سُمّيت منظومة السيرة بـ«الأرجوزة»؟", "b": "لأنها على بحر الرجز.", "nm": 1},
+      {"n": 3, "t": "flip", "g": "مقدمة الأرجوزة", "h": "التعريف بالمنظومة", "f": "لماذا وُصفت أرجوزة السيرة بـ«المئية»؟", "b": "لأنها مئة بيت.", "nm": 1},
+      {"n": 4, "t": "flip", "g": "مقدمة الأرجوزة", "h": "التعريف بالمنظومة", "f": "مَن ناظم الأرجوزة المئية في السيرة؟", "b": "ابن أبي العز الحنفي، وقيل: ابن الشحنة الحنفي.", "nm": 1},
+      {"n": 5, "t": "flip", "g": "مقدمة الأرجوزة", "h": "التعريف بالمنظومة", "f": "في شرح الأرجوزة المئية: لأي ثلاثة أمور استفتح الناظم نظمه بالبسملة؟", "b": "١. اقتداءً بالكتاب العزيز، وبالنبي ﷺ.\n٢. للبركة، استعانةً بالله سبحانه وتعالى.\n٣. إشارةً إلى أن الشعر مفيد.", "nm": 1},
+      {"n": 6, "t": "cloze", "g": "مقدمة الأرجوزة", "h": "الحمدلة والصلاة على النبي ﷺ", "f": "من مقدمة الأرجوزة المئية، أكمل:\nاَلْحَمْدُ لِلهِ الْقَدِيمِ …… ... ثُمَّ صَلاَتُهُ عَلَى ……", "b": "الْبَارِي|الْمُخْتَارِ", "nm": 1},
+      {"n": 7, "t": "flip", "g": "مقدمة الأرجوزة", "h": "الحمدلة والصلاة على النبي ﷺ", "f": "قال الناظم: «الحمد لله القديم»، فما المقصود بوصف «القديم»؟ وعلى أي صفة يوصف الله به؟", "b": "المقصود به الأول بلا ابتداء، ولا يوصف الله بالقديم إلا على صفة الإخبار.", "nm": 1},
+      {"n": 8, "t": "flip", "g": "مقدمة الأرجوزة", "h": "الحمدلة والصلاة على النبي ﷺ", "f": "في مقدمة الأرجوزة المئية: ما معنى «الباري»؟", "b": "الخالق.", "nm": 1},
+      {"n": 9, "t": "cloze", "g": "مقدمة الأرجوزة", "h": "الحمدلة والصلاة على النبي ﷺ", "f": "من مقدمة الأرجوزة المئية، أكمل:\nوَبَعْدُ: …… سِيرَةَ الرَّسُولِ ... مَنْظُومَةً مُوجَزَةَ ……", "b": "هَاكَ|الْفُصُولِ", "nm": 1},
+      {"n": 10, "t": "flip", "g": "مقدمة الأرجوزة", "h": "الحمدلة والصلاة على النبي ﷺ", "f": "في مقدمة الأرجوزة المئية: ما معنى «هاك»؟ وما نوعها؟", "b": "معناها: خذ، وهي اسم فعل.", "nm": 1},
+      {"n": 11, "t": "flip", "g": "مقدمة الأرجوزة", "h": "الحمدلة والصلاة على النبي ﷺ", "f": "لماذا جعل الناظم أرجوزته في السيرة موجزة؟", "b": "للحفظ، حتى تُحفظ.", "nm": 1},
+      {"n": 12, "t": "cloze", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "من الأرجوزة المئية في مولده ﷺ، أكمل:\nمَوْلِدُهُ فِي …… الْفَضِيلِ ... رَبِيعٍ الأَوَّلِ عَامَ ……", "b": "عَاشِرِ|الْفِيلِ", "nm": 1},
+      {"n": 13, "t": "cloze", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "من الأرجوزة المئية في مولده ﷺ، أكمل:\nلَكِنَّمَا الْمَشْهُورُ …… ... فِي يَوْمِ الاِثْنَيْنِ …… فَجْرِهِ", "b": "ثَانِي عَشْرِهِ|طُلُوعَ", "nm": 1},
+      {"n": 14, "t": "flip", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "في أي يوم وشهر وعام وُلد النبي ﷺ؟", "b": "يوم الاثنين، في ربيع الأول، عام الفيل.", "nm": 1},
+      {"n": 15, "t": "flip", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "ما المشهور في تاريخ اليوم الذي وُلد فيه النبي ﷺ من ربيع الأول؟", "b": "الثاني عشر من ربيع الأول.", "nm": 1},
+      {"n": 16, "t": "flip", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "ما الذي رجّحه ناظم الأرجوزة المئية في يوم مولد النبي ﷺ من ربيع الأول؟", "b": "العاشر.", "nm": 1},
+      {"n": 17, "t": "flip", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "ما الدليل على أن مولد النبي ﷺ كان يوم الاثنين؟", "b": "حديث مسلم: «ذاك يوم ولدت فيه».", "nm": 1},
+      {"n": 18, "t": "cloze", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "من الأرجوزة المئية في مولده ﷺ، أكمل:\nوَوَافَقَ …… مِنْ نَيْسَانَا ... وَقَبْلَهُ حَيْنُ …… حَانَا", "b": "الْعِشْرِينَ|أَبِيهِ", "nm": 1},
+      {"n": 19, "t": "flip", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "أي تاريخ ميلادي وافق مولد النبي ﷺ على ما ذكره الناظم؟", "b": "العشرين من نيسان، وهو أبريل.", "nm": 1},
+      {"n": 20, "t": "flip", "g": "المولد والطفولة", "h": "مولده ﷺ", "f": "متى توفي عبد الله والد النبي ﷺ، على الصحيح من أقوال أهل السيرة؟", "b": "قبل أن يولد النبي ﷺ.", "nm": 1},
+      {"n": 21, "t": "cloze", "g": "المولد والطفولة", "h": "الرضاع والعودة إلى أمه", "f": "من الأرجوزة المئية في رضاعه ﷺ، أكمل:\nوَبَعْدَ …… غَدَا فَطِيمَا ... جَاءَتْ بِهِ …… سَلِيمَا", "b": "عَامَيْنِ|مُرضِعُهُ", "nm": 1},
+      {"n": 22, "t": "flip", "g": "المولد والطفولة", "h": "الرضاع والعودة إلى أمه", "f": "مَن مرضعة النبي ﷺ في البادية؟", "b": "حليمة بنت أبي ذؤيب السعدية.", "nm": 1},
+      {"n": 23, "t": "flip", "g": "المولد والطفولة", "h": "الرضاع والعودة إلى أمه", "f": "بعد كم فُطم النبي ﷺ عند حليمة السعدية؟", "b": "بعد عامين.", "nm": 1},
+      {"n": 24, "t": "flip", "g": "المولد والطفولة", "h": "الرضاع والعودة إلى أمه", "f": "لماذا رجعت حليمة السعدية بالنبي ﷺ إلى البادية بعد أن أتمّ العامين؟", "b": "رغبةً في البركة لِما رأت من بركته ﷺ، وقالت لأمه: خشيةً عليه من وباء مكة.", "nm": 1},
+      {"n": 25, "t": "flip", "g": "المولد والطفولة", "h": "الرضاع والعودة إلى أمه", "f": "كم كان عمر النبي ﷺ حين عادت به حليمة إلى أمه العودة الثانية؟", "b": "خمس سنوات.", "nm": 1},
+      {"n": 26, "t": "cloze", "g": "المولد والطفولة", "h": "شق الصدر", "f": "من الأرجوزة المئية في شق صدره ﷺ، أكمل:\nفَبَعْدَ …… انْشِقَاقُ بَطْنِهْ ... وَقِيلَ: بَعْدَ …… مِنْ سِنِّهْ", "b": "شَهْرَيْنِ|أَرْبَعٍ", "nm": 1},
+      {"n": 27, "t": "flip", "g": "المولد والطفولة", "h": "شق الصدر", "f": "ما القولان في وقت حادثة شق صدر النبي ﷺ على ما في الأرجوزة المئية؟", "b": "الأول: بعد شهرين من عودته إلى البادية.\nالثاني (بصيغة «وقيل»): بعد أربع سنين من سنّه.", "nm": 1},
+      {"n": 28, "t": "flip", "g": "المولد والطفولة", "h": "شق الصدر", "f": "ما الثابت في حادثة شق صدر النبي ﷺ؟ وما الذي فيه خلاف؟", "b": "أصل الحادثة ثابت أنها بعد الفطام، وتعيين وقتها فيه خلاف.", "nm": 1},
+      {"n": 29, "t": "cloze", "g": "المولد والطفولة", "h": "وفاة أمه وكفالة جده وعمه", "f": "من الأرجوزة المئية، أكمل:\nوَبَعْدَ …… مَعَ شَهْرٍ جَاءِ ... وَفَاةُ أُمِّهِ عَلَى ……", "b": "سِتٍّ|الأَبْوَاءِ", "nm": 1},
+      {"n": 30, "t": "flip", "g": "المولد والطفولة", "h": "وفاة أمه وكفالة جده وعمه", "f": "أين توفيت آمنة أم النبي ﷺ؟ ومن أين كانت راجعة؟", "b": "بالأبواء، وكانت راجعة من زيارة بني عدي بن النجار.", "nm": 1},
+      {"n": 31, "t": "flip", "g": "المولد والطفولة", "h": "وفاة أمه وكفالة جده وعمه", "f": "كم كان عمر النبي ﷺ حين توفيت أمه، على المعتمد؟", "b": "ست سنوات (وقول «مع شهر» لا دليل عليه).", "nm": 1},
+      {"n": 32, "t": "cloze", "g": "المولد والطفولة", "h": "وفاة أمه وكفالة جده وعمه", "f": "من الأرجوزة المئية، أكمل:\nوَجَدُّه لِلأَبِ …… ... بَعْدَ …… مَاتَ مِنْ غَيْرِ كَذِبْ", "b": "عَبْدُ الْمُطَّلِبْ|ثَمَانٍ", "nm": 1},
+      {"n": 33, "t": "flip", "g": "المولد والطفولة", "h": "وفاة أمه وكفالة جده وعمه", "f": "كم كان عمر النبي ﷺ حين توفي جده عبد المطلب؟", "b": "ثمان سنوات.", "nm": 1},
+      {"n": 34, "t": "flip", "g": "المولد والطفولة", "h": "وفاة أمه وكفالة جده وعمه", "f": "مَن كفل النبي ﷺ بعد وفاة جده عبد المطلب؟ وما قرابته منه؟", "b": "عمه أبو طالب، وهو شقيق أبيه عبد الله.", "nm": 1}
+  ]},
+  { id:2, title:'من الشام إلى بناء الكعبة', cards:[
+      {"n": 35, "t": "cloze", "g": "من الشام إلى الزواج", "h": "الرحلة الأولى إلى الشام", "f": "من الأرجوزة المئية، أكمل:\nثُمَّ أَبُو طَالِبٍ الْعَمُّ كَفَلْ ... ……، ثُمَّ إِلَى …… رَحَلْ", "b": "خِدْمَتَهُ|الشَّامِ", "nm": 1},
+      {"n": 36, "t": "cloze", "g": "من الشام إلى الزواج", "h": "الرحلة الأولى إلى الشام", "f": "من الأرجوزة المئية في رحلته ﷺ الأولى، أكمل:\nبِهِ، وَذَاكَ بَعْدَ عَامِ …… ... وَكَانَ مِنْ أَمْرِ …… مَا اشْتَهَرْ", "b": "اثْنَي عَشَرْ|بَحِيرَا", "nm": 1},
+      {"n": 37, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الأولى إلى الشام", "f": "كم كان عمر النبي ﷺ في رحلته الأولى إلى الشام، على المشهور؟ ومع مَن كانت؟", "b": "اثنتا عشرة سنة، مع عمه أبي طالب. (وقيل: تسع سنوات)", "nm": 1},
+      {"n": 38, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الأولى إلى الشام", "f": "ما القولان في المكان الذي وصل إليه النبي ﷺ في رحلته الأولى إلى الشام؟", "b": "قيل: وصل إلى دمشق، وقيل: وصل إلى بصرى.", "nm": 1},
+      {"n": 39, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الأولى إلى الشام", "f": "ما المشهور من أمر الراهب بَحيرا حين رأى النبي ﷺ؟", "b": "أنه رأى خاتم النبوة، وأوصى أبا طالب بحفظه.", "nm": 1},
+      {"n": 40, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الأولى إلى الشام", "f": "ما القول في ثبوت قصة الراهب بَحيرا مع النبي ﷺ؟", "b": "أصل القصة موجود بأنه رأى النبي ﷺ، وهناك زيادات بعضها لا يثبت.", "nm": 1},
+      {"n": 41, "t": "cloze", "g": "من الشام إلى الزواج", "h": "الرحلة الثانية والزواج بخديجة", "f": "من الأرجوزة المئية في رحلته ﷺ الثانية، أكمل:\nوَسَارَ نَحْوَ الشَّامِ أَشْرَفُ الْوَرَى ... فِي عَامِ …… وَعِشْرِينَ اذْكُرَا", "b": "خَمْسَةٍ", "nm": 1},
+      {"n": 42, "t": "cloze", "g": "من الشام إلى الزواج", "h": "الرحلة الثانية والزواج بخديجة", "f": "من الأرجوزة المئية، أكمل:\nلِأُمِّنَا خَدِيجَةٍ …… ... وَعَادَ فِيهِ …… مُسْتَبْشِرَا", "b": "مُتَّجِرَا|رَابِحًا", "nm": 1},
+      {"n": 43, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الثانية والزواج بخديجة", "f": "كم كان عمر النبي ﷺ في رحلته الثانية إلى الشام؟ وفي مال مَن كانت؟", "b": "خمس وعشرون سنة، في مال خديجة رضي الله عنها.", "nm": 1},
+      {"n": 44, "t": "cloze", "g": "من الشام إلى الزواج", "h": "الرحلة الثانية والزواج بخديجة", "f": "من الأرجوزة المئية في زواجه ﷺ بخديجة، أكمل:\nفَكَانَ فِيهِ عَقْدُهُ عَلَيْهَا ... وَبَعْدَهُ …… إِلَيْهَا", "b": "إِفْضَاؤُهُ", "nm": 1},
+      {"n": 45, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الثانية والزواج بخديجة", "f": "كم كان عمر النبي ﷺ حين تزوج خديجة رضي الله عنها؟", "b": "خمس وعشرون سنة.", "nm": 1},
+      {"n": 46, "t": "flip", "g": "من الشام إلى الزواج", "h": "الرحلة الثانية والزواج بخديجة", "f": "مَن أول زوجات النبي ﷺ؟", "b": "خديجة رضي الله عنها.", "nm": 1},
+      {"n": 47, "t": "cloze", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "من الأرجوزة المئية في أولاده ﷺ، أكمل:\nوَوُلْدُهُ مِنْهَا خَلاَ …… ... فَالأَوَّلُ: …… حَازَ التَّكْرِيمْ", "b": "إِبْرَاهِيمْ|الْقَاسِمُ", "nm": 1},
+      {"n": 48, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "كل أولاد النبي ﷺ من خديجة رضي الله عنها إلا واحدًا، فمَن هو؟ ومَن أمه؟", "b": "إبراهيم، وأمه مارية القبطية.", "nm": 1},
+      {"n": 49, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "مَن أول أبناء النبي ﷺ الذي يُكنى به؟", "b": "القاسم.", "nm": 1},
+      {"n": 50, "t": "cloze", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "من الأرجوزة المئية في بناته ﷺ، أكمل:\n……، رُقَيَّةٌ، وَفَاطِمَةْ ... وَ…… لَهُنَّ خَاتِمَةْ", "b": "زَيْنَبٌ|أُمُّ كُلْثُومٍ", "nm": 1},
+      {"n": 51, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "رتّب بنات النبي ﷺ من الأولى إلى الرابعة (لا على ترتيب الناظم).", "b": "زينب، ثم رقية، ثم أم كلثوم، ثم فاطمة.", "nm": 1},
+      {"n": 52, "t": "cloze", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "من الأرجوزة المئية في أبنائه ﷺ، أكمل:\nوَالطَّيِّبُ الطَّاهِرُ: …… ... وَقِيلَ: كُلُّ اسْمٍ لِفَرْدٍ زَاهِي", "b": "عَبْدُ اللهِ", "nm": 1},
+      {"n": 53, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "ما الراجح في «الطيب» و«الطاهر» من أولاد النبي ﷺ؟", "b": "أنهما لقبان لعبد الله، وليسا ابنين آخرين.", "nm": 1},
+      {"n": 54, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "ما الراجح في عدد أولاد النبي ﷺ من الذكور والإناث من خديجة رضي الله عنها؟", "b": "الأولاد اثنان (القاسم وعبد الله)، والبنات أربع.", "nm": 1},
+      {"n": 55, "t": "cloze", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "من الأرجوزة المئية في أولاده ﷺ، أكمل:\nوَالْكُلُّ فِي حَيَاتِهِ ذَاقُوا …… ... وَبَعْدَهُ …… بِنِصْفِ عَامْ", "b": "الْحِمَامْ|فَاطِمَةٌ", "nm": 1},
+      {"n": 56, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "في بيت أولاد النبي ﷺ من الأرجوزة: ما معنى «الحِمام»؟", "b": "الموت.", "nm": 1},
+      {"n": 57, "t": "flip", "g": "أولاد النبي ﷺ", "h": "الذكور والإناث", "f": "متى توفيت فاطمة رضي الله عنها؟", "b": "بعد وفاة النبي ﷺ بستة أشهر.", "nm": 1},
+      {"n": 58, "t": "cloze", "g": "قبل البعثة", "h": "بناء الكعبة والحجر الأسود", "f": "من الأرجوزة المئية، أكمل:\nوَبَعْدَ خَمْسٍ وَثَلاَثِينَ حَضَرْ ... بُنْيَانَ …… لَمَّا أَنْ دَثَرْ", "b": "بَيْتِ اللهِ", "nm": 1},
+      {"n": 59, "t": "flip", "g": "قبل البعثة", "h": "بناء الكعبة والحجر الأسود", "f": "كم كان عمر النبي ﷺ حين شهد تجديد بناء الكعبة؟ وما سبب تجديدها؟", "b": "خمس وثلاثون سنة، بعدما صدّعها السيل.", "nm": 1},
+      {"n": 60, "t": "cloze", "g": "قبل البعثة", "h": "بناء الكعبة والحجر الأسود", "f": "من الأرجوزة المئية، أكمل:\nوَحَكَّمُوهُ وَرَضُوا بِمَا …… ... فِي وَضْعِ ذَاكَ …… ثَمّ", "b": "حَكَمْ|الْحَجَرِ الأَسْوَدِ", "nm": 1},
+      {"n": 61, "t": "flip", "g": "قبل البعثة", "h": "بناء الكعبة والحجر الأسود", "f": "حين تنازعت بطون قريش في وضع الحجر الأسود، بِمَ تراضوا؟", "b": "بتحكيم أول داخل، فكان محمدًا ﷺ.", "nm": 1},
+      {"n": 62, "t": "flip", "g": "قبل البعثة", "h": "بناء الكعبة والحجر الأسود", "f": "كيف حسم النبي ﷺ النزاع في وضع الحجر الأسود؟", "b": "بسط ثوبه ووضع الحجر فيه، وأمر ممثل كل قبيلة أن يأخذ بطرف، فلما بلغوا موضعه أخذه بيده ﷺ فوضعه.", "nm": 1}
+  ]}
+];
+
+/* ============================ التكرار المتباعد (على طريقة أنكي) ============================
+   خوارزمية أنكي الافتراضية (SM-2) بإعداداتها الأصلية. كل مقرر رزمة، وتقدّمها يُحفظ في جهاز الطالب (bs_srs_v1).
+   لتفعيلها لمقرر آخر: أضف معرّفه إلى SRS_COURSES. */
+const SRS_COURSES = ['seerah'];
+const SRS_CFG = {
+  newPerDay:20, revPerDay:200,
+  learn:[1,10], relearn:[10],                 /* بالدقائق */
+  gradIvl:1, easyIvl:4,                       /* بالأيام */
+  startEase:2.5, minEase:1.3, easyBonus:1.3, hardIvl:1.2, ivlMod:1, newIvl:0, minIvl:1, maxIvl:36500,
+  leech:8, aheadMin:20, rollHour:4            /* يبدأ اليوم الجديد ٤ فجرًا */
+};
+const SRS_KEY = 'bs_srs_v1';
+let SRS = (function(){
+  try{ const r = JSON.parse(localStorage.getItem(SRS_KEY) || 'null'); if(r && r.cards) return { cards:r.cards, days:r.days || {}, opts:r.opts || {} }; }catch(e){}
+  return { cards:{}, days:{}, opts:{} };
+})();
+function srsSave(){ try{ localStorage.setItem(SRS_KEY, JSON.stringify(SRS)); }catch(e){ showToast('تعذّر حفظ التقدّم في هذا المتصفح'); } }
+function srsToday(now){ const d = new Date((now || Date.now()) - SRS_CFG.rollHour * 3600000); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function srsOpts(cid){ const o = SRS.opts[cid] || {}; return { newPerDay: o.newPerDay ?? SRS_CFG.newPerDay, revPerDay: o.revPerDay ?? SRS_CFG.revPerDay }; }
+function srsDay(cid){
+  const t = srsToday(); let d = SRS.days[cid];
+  if(!d || d.day !== t) d = SRS.days[cid] = { day:t, nw:0, rev:0, sinceNew:0 };
+  return d;
+}
+
+/* تشتيت الفترات (fuzz) كما في أنكي: حتى لا تتكدّس البطاقات في يوم واحد */
+function srsRand(seed){ let h = 2166136261; for(const ch of seed){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function srsFuzz(ivl, seed, min){
+  const max = SRS_CFG.maxIvl;
+  let v = Math.min(max, Math.max(min, ivl));
+  if(seed && v >= 2.5){
+    let d = 1;
+    d += 0.15 * Math.max(0, Math.min(v, 7) - 2.5);
+    d += 0.10 * Math.max(0, Math.min(v, 20) - 7);
+    d += 0.05 * Math.max(0, v - 20);
+    const lo = Math.max(min, 2, Math.round(v - d)), hi = Math.min(max, Math.max(lo, Math.round(v + d)));
+    return lo + Math.floor(srsRand(seed) * (hi - lo + 1));
+  }
+  return Math.min(max, Math.max(min, Math.round(v)));
+}
+
+/* الجدولة: rating = ١ مجددًا، ٢ صعب، ٣ جيد، ٤ سهل. تُرجع حالة البطاقة الجديدة دون تعديل القديمة.
+   seed فارغ = بلا تشتيت (لعرض المدة على الأزرار). */
+function srsSchedule(card, rating, now, seed){
+  const C = SRS_CFG, today = srsToday(now);
+  const c = Object.assign({ st:'new', step:0, ivl:0, ease:C.startEase, reps:0, lapses:0 }, card);
+  c.reps++;
+  const toReview = (ivl) => { c.st = 'review'; c.step = 0; c.ivl = ivl; c.due = today + ivl; };
+  const toStep = (st, step, min) => { c.st = st; c.step = step; c.min = min; c.due = now + min * 60000; };
+
+  if(c.st === 'review'){
+    const late = Math.max(0, today - c.due), I = c.ivl;
+    if(rating === 1){
+      c.lapses++; c.ease = Math.max(C.minEase, c.ease - 0.2);
+      c.ivl = Math.min(C.maxIvl, Math.max(C.minIvl, Math.round(I * C.newIvl)));
+      const over = c.lapses - C.leech;
+      if(over >= 0 && over % Math.ceil(C.leech / 2) === 0) c.leech = true;
+      if(C.relearn.length) toStep('relearn', 0, C.relearn[0]); else toReview(c.ivl);
+      return c;
+    }
+    const hard = srsFuzz(I * C.hardIvl * C.ivlMod, seed, I + 1);
+    const good = srsFuzz((I + late / 2) * c.ease * C.ivlMod, seed, Math.max(I, hard) + 1);
+    const easy = srsFuzz((I + late) * c.ease * C.easyBonus * C.ivlMod, seed, good + 1);
+    if(rating === 2){ c.ease = Math.max(C.minEase, c.ease - 0.15); toReview(hard); }
+    else if(rating === 3) toReview(good);
+    else { c.ease += 0.15; toReview(easy); }
+    return c;
+  }
+
+  /* جديدة أو قيد التعلّم أو إعادة التعلّم */
+  const re = c.st === 'relearn';
+  const steps = re ? C.relearn : C.learn, st = re ? 'relearn' : 'learn';
+  const i = c.st === 'new' ? 0 : Math.min(c.step, steps.length - 1);
+  if(rating === 1) toStep(st, 0, steps[0]);
+  else if(rating === 2){
+    let m = steps[i];
+    if(i === 0) m = steps.length > 1 ? (steps[0] + steps[1]) / 2 : steps[0] * 1.5;
+    toStep(st, i, m);
+  } else if(rating === 3){
+    if(i + 1 < steps.length) toStep(st, i + 1, steps[i + 1]);
+    else toReview(re ? c.ivl : srsFuzz(C.gradIvl, seed, 1));
+  } else {
+    toReview(re ? c.ivl + 1 : srsFuzz(C.easyIvl, seed, C.gradIvl + 1));
+  }
+  return c;
+}
+function srsDur(c, now){
+  if(c.st === 'learn' || c.st === 'relearn') return c.min < 60 ? '<' + rvNum(Math.round(c.min)) + ' د' : rvNum(Math.round(c.min / 60)) + ' س';
+  const d = c.due - srsToday(now);
+  if(d < 30) return d === 1 ? 'يوم' : d === 2 ? 'يومان' : rvNum(d) + (d <= 10 ? ' أيام' : ' يومًا');
+  if(d < 365) return rvNum(Math.round(d / 30 * 10) / 10) + ' شهر';
+  return rvNum(Math.round(d / 365 * 10) / 10) + ' سنة';
+}
+
+/* طابور الرزمة: التعلّم المستحق أولًا، ثم المراجعة والجديد ممزوجين، ثم التعلّم القريب (خلال ٢٠ دقيقة) */
+function srsQueue(cid){
+  const now = Date.now(), today = srsToday(now), o = srsOpts(cid), d = srsDay(cid);
+  const nw = [], rev = [], lrn = []; let susp = 0;
+  rvLessons(cid).forEach(l => rvLessonKeys(cid, l, 'all').forEach(k=>{
+    const c = SRS.cards[k];
+    if(c && c.susp){ susp++; return; }
+    if(!c || c.st === 'new') nw.push(k);
+    else if(c.st === 'review'){ if(c.due <= today) rev.push(k); }
+    else lrn.push(k);
+  }));
+  rev.sort((a,b)=> (SRS.cards[a].due - SRS.cards[b].due) || (srsRand(a + today) - srsRand(b + today)));
+  lrn.sort((a,b)=> SRS.cards[a].due - SRS.cards[b].due);
+  const revLeft = Math.max(0, o.revPerDay - d.rev);
+  const revQ = rev.slice(0, revLeft);
+  const newQ = nw.slice(0, Math.max(0, Math.min(o.newPerDay - d.nw, revLeft - revQ.length)));
+  let next = null;
+  if(lrn.length && SRS.cards[lrn[0]].due <= now) next = lrn[0];
+  else if(newQ.length && (!revQ.length || d.sinceNew >= Math.floor(revQ.length / newQ.length))) next = newQ[0];
+  else if(revQ.length) next = revQ[0];
+  else if(lrn.length && SRS.cards[lrn[0]].due <= now + SRS_CFG.aheadMin * 60000) next = lrn[0];
+  return { next, nNew:newQ.length, nLrn:lrn.length, nRev:revQ.length, newAll:nw.length, susp };
+}
+
+function srsCountsHtml(q, cur){
+  const on = t => cur === t ? ' cur' : '';
+  return `<div class="srs-counts"><span class="n${on('new')}"><b>${rvNum(q.nNew)}</b>جديدة</span><span class="l${on('learn')}"><b>${rvNum(q.nLrn)}</b>تعلّم</span><span class="r${on('review')}"><b>${rvNum(q.nRev)}</b>مراجعة</span></div>`;
+}
+function srsPanel(cid){
+  if(!SRS_COURSES.includes(cid) || !rvLessons(cid).length) return '';
+  const q = srsQueue(cid), o = srsOpts(cid);
+  return `
+  <div class="srs-panel">
+    <b class="srs-title">التكرار المتباعد</b>
+    ${srsCountsHtml(q)}
+    <button class="btn btn-primary srs-start" onclick="srsOpen('${cid}')">${q.next ? 'ادرس الآن' : 'أنهيت مراجعة اليوم'}</button>
+    <details class="srs-opts"><summary>خيارات الرزمة</summary>
+      <label>بطاقات جديدة في اليوم <input type="number" min="0" max="999" value="${o.newPerDay}" onchange="srsSetOpt('${cid}','newPerDay',this.value)"></label>
+      <label>أقصى مراجعات في اليوم <input type="number" min="0" max="9999" value="${o.revPerDay}" onchange="srsSetOpt('${cid}','revPerDay',this.value)"></label>
+      ${q.susp ? `<button class="btn btn-ghost btn-sm" onclick="srsUnsuspend('${cid}')">إرجاع المعلّقة (${rvNum(q.susp)})</button>` : ''}
+      <button class="btn btn-ghost btn-sm" onclick="srsReset('${cid}')">تصفير تقدّم التكرار المتباعد</button>
+    </details>
+  </div>`;
+}
+function srsSetOpt(cid, k, v){ const n = parseInt(v, 10); SRS.opts[cid] = SRS.opts[cid] || {}; if(n >= 0) SRS.opts[cid][k] = n; else delete SRS.opts[cid][k]; srsSave(); render(); }
+function srsEachKey(cid, fn){ rvLessons(cid).forEach(l => rvLessonKeys(cid, l, 'all').forEach(fn)); }
+function srsUnsuspend(cid){ srsEachKey(cid, k=>{ if(SRS.cards[k]) delete SRS.cards[k].susp; }); srsSave(); render(); }
+function srsReset(cid){
+  if(!confirm('سيُحذف تقدّم التكرار المتباعد لهذا المقرر في هذا الجهاز. هل تريد المتابعة؟')) return;
+  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid]; srsSave(); render();
+}
+function srsOpen(cid){
+  rvMaybeSendVisit();
+  setView('rvsrs', { rvCourseId:cid, srs:{ cid, key:null, revealed:false, undo:[], t0:Date.now() } });
+}
+function srsReveal(e){
+  if(e && e.target.closest('button')) return;
+  if(state.srs && !state.srs.revealed){ state.srs.revealed = true; render(); }
+}
+function srsPush(key){ const s = state.srs; s.undo.push({ key, card: SRS.cards[key] ? Object.assign({}, SRS.cards[key]) : null, day: Object.assign({}, srsDay(s.cid)) }); }
+function srsNextCard(){ const s = state.srs; s.key = null; s.revealed = false; s.t0 = Date.now(); srsSave(); render(); window.scrollTo({ top:0, behavior:'smooth' }); }
+function srsAnswer(rating){
+  const s = state.srs; if(!s || !s.key || !s.revealed) return;
+  const key = s.key, old = SRS.cards[key], d = srsDay(s.cid);
+  srsPush(key);
+  s.undo[s.undo.length - 1].ok = rating > 1;
+  if(!old || old.st === 'new'){ d.nw++; d.sinceNew = 0; }
+  else if(old.st === 'review'){ d.rev++; d.sinceNew++; }
+  SRS.cards[key] = srsSchedule(old, rating, Date.now(), key + '|' + ((old && old.reps) || 0));
+  rvRecord(key, rating > 1, Math.min(60, (Date.now() - s.t0) / 1000)); rvSave();
+  srsNextCard();
+}
+function srsSuspend(){
+  const s = state.srs; if(!s || !s.key) return;
+  srsPush(s.key);
+  SRS.cards[s.key] = Object.assign({ st:'new', step:0, ivl:0, ease:SRS_CFG.startEase, reps:0, lapses:0 }, SRS.cards[s.key], { susp:true });
+  showToast('عُلّقت البطاقة');
+  srsNextCard();
+}
+function srsUndo(){
+  const s = state.srs, u = s && s.undo.pop(); if(!u) return;
+  if(u.card) SRS.cards[u.key] = u.card; else delete SRS.cards[u.key];
+  SRS.days[s.cid] = u.day;
+  if(u.ok !== undefined){ rvUnrecord(u.key, u.ok); rvSave(); }
+  s.key = u.key; s.revealed = false; s.t0 = Date.now(); srsSave(); render();
+}
+function srsBack(){ const cid = state.srs ? state.srs.cid : state.rvCourseId; setView('rvcourse', { rvCourseId:cid, srs:null }); }
+function renderSrs(){
+  const s = state.srs;
+  if(!s) return `<button class="back-btn" onclick="srsBack()">${RV_ICON_BACK} رجوع</button>`;
+  const q = srsQueue(s.cid);
+  if(!s.key || !rvFindCard(s.key) || (SRS.cards[s.key] || {}).susp) s.key = q.next;
+  const undo = s.undo.length ? `<button class="btn btn-ghost btn-sm" onclick="srsUndo()">تراجع</button>` : '';
+  const head = `<button class="back-btn" onclick="srsBack()">${RV_ICON_BACK} رجوع</button><div class="panel">`;
+  if(!s.key){
+    return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">أحسنت! أنهيت هذه الرزمة لهذا اليوم</div>
+      <p>${q.newAll ? 'بقية البطاقات الجديدة تأتيك في الأيام القادمة.' : 'عُد غدًا لترى ما استحق من المراجعة.'}</p>
+      <div class="rv-mode-actions" style="justify-content:center;">${undo}<button class="btn btn-primary" onclick="srsBack()">تم</button></div></div></div>`;
+  }
+  const it = rvFindCard(s.key), c = SRS.cards[s.key], now = Date.now();
+  const cur = !c || c.st === 'new' ? 'new' : c.st === 'review' ? 'review' : 'learn';
+  const btn = (r, cls, label) => `<button class="srs-btn ${cls}" onclick="srsAnswer(${r})"><small>${srsDur(srsSchedule(c, r, now, ''), now)}</small><b>${label}</b></button>`;
+  return head + `
+    ${srsCountsHtml(q, cur)}
+    <div class="rv-card-bar">
+      ${c && c.leech ? '<span class="srs-leech">بطاقة عالقة</span>' : ''}${rvFlagBadges(s.key)}
+      <span class="rv-flag-tools">${rvFlagButtons(s.key)}</span>
+    </div>
+    <div onclick="srsReveal(event)">${rvCardHtml(it, { revealed:s.revealed, blanks:[], interactive:false })}</div>
+    ${s.revealed
+      ? `<div class="srs-answers">${btn(1,'again','مجددًا')}${btn(2,'hard','صعب')}${btn(3,'good','جيد')}${btn(4,'easy','سهل')}</div>`
+      : `<div class="rv-actions"><button class="btn btn-primary" onclick="srsReveal()">أظهر الجواب</button></div>`}
+    <div class="srs-tools">${undo}<button class="btn btn-ghost btn-sm" onclick="srsSuspend()">تعليق البطاقة</button></div>
+  </div>`;
+}
+
 const RV_KEY = 'bs_review_v1';
 function rvLoadStore(){
   try{
@@ -3065,6 +3367,7 @@ function renderReviewCourse(){
       <div class="course-icon">${ICONS[c.icon] || ICONS.book}</div>
       <div><h2>${escapeHtml(c.name)}</h2><p>${rvNum(lessons.length)} دروس</p></div>
     </div>
+    ${srsPanel(c.id)}
     ${lessons.length ? `<div class="courses-grid rv-lessons">${lessons.map((ls,idx)=>{
       const sk = `L|${c.id}|${ls.id}|all`;
       const st = rvPeek(sk);
@@ -4087,6 +4390,7 @@ function render(){
   else if(state.view==='rvcourse') html = renderReviewCourse();
   else if(state.view==='rvflagged') html = renderReviewFlagged();
   else if(state.view==='rvstudy') html = renderReviewStudy();
+  else if(state.view==='rvsrs') html = renderSrs();
   else if(state.view==='rvcompare') html = renderReviewCompare();
 
   html += `<div class="footer-note"><span onclick="handleAdminModeTap(event)" style="-webkit-tap-highlight-color:transparent; user-select:none;">مبادرة مستقلة غير تابعة لإدارة البرنامج</span><br><span class="pill-note">ساعة علم وساعة عمل</span></div>`;
