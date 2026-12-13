@@ -1063,13 +1063,13 @@
   .srs-help-list li{ display:flex; align-items:center; gap:10px; font-size:13px; line-height:1.7; }
   .srs-help-list b{ flex:none; width:58px; text-align:center; border-radius:10px; padding:4px 0; color:#fff; font-size:12.5px; }
   .srs-help-list .again{ background:#B5543A; } .srs-help-list .hard{ background:#A87A24; } .srs-help-list .good{ background:#5F8A47; } .srs-help-list .easy{ background:#3F6FB5; }
-  .srs-about{ font-size:12.5px; line-height:1.9; margin:0 0 10px; color:var(--ink); text-align:right; }
   .srs-deck{ border:1px solid var(--sage-pale); border-radius:14px; padding:10px 12px; margin-bottom:10px; background:var(--card); }
   .srs-deck.all{ border:2px solid var(--sage); }
   .srs-deck-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13.5px; text-align:right; }
   .srs-deck-head span{ flex:none; font-size:11.5px; color:var(--sage-deep); }
   .srs-deck-btns{ display:flex; gap:8px; } .srs-deck-btns .btn{ flex:1; justify-content:center; }
-  .srs-saved{ font-size:12px; line-height:1.8; margin:0 0 10px; padding:8px 10px; border-radius:10px; background:var(--sage-pale); color:var(--sage-deep); text-align:right; }
+  .srs-info{ display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:14px 0 0; padding:12px 0 0; border-top:1px dashed var(--sage-pale); font-size:12px; line-height:1.8; text-align:right; }
+  .srs-info dt{ font-weight:900; color:var(--sage-deep); white-space:nowrap; } .srs-info dd{ margin:0; color:var(--ink); }
   .srs-more{ width:100%; display:flex; justify-content:center; align-items:center; gap:8px; margin:0 0 10px; padding:10px; border:1px dashed var(--sage); border-radius:12px; background:none; color:var(--sage-deep); font:inherit; font-weight:900; font-size:13px; cursor:pointer; }
   .srs-more i{ font-style:normal; font-size:16px; transition:transform .2s; } .srs-more.open i{ transform:rotate(180deg); }
   .srs-help-ways{ margin:8px 0; padding-inline-start:18px; font-size:13px; line-height:2; }
@@ -2050,8 +2050,6 @@ function srsPanel(cid){
   const o = srsOpts(cid), susp = srsQueue(cid).susp;
   return `
   <div class="srs-panel">
-    <p class="srs-about"><b>ادرس الآن:</b> التكرار المتباعد، يعطيك المستحق فقط.<br><b>جلسة كاملة:</b> كل البطاقات بالترتيب بلا حدّ يومي.</p>
-    <p class="srs-saved">تقدّمك يُحفظ تلقائيًا في هذا الجهاز، فاخرج متى شئت وأكمل من حيث وقفت.</p>
     ${srsDeckRow(cid, null, 'المقرر كله')}
     <button class="srs-more${SRS_SHOW_LESSONS ? ' open' : ''}" aria-expanded="${SRS_SHOW_LESSONS}" onclick="SRS_SHOW_LESSONS = !SRS_SHOW_LESSONS; render()"><span>الدروس (${rvNum(rvLessons(cid).length)})</span><i>▾</i></button>
     ${SRS_SHOW_LESSONS ? rvLessons(cid).map((l, i)=> srsDeckRow(cid, l.id, 'الدرس ' + rvNum(i + 1) + ': ' + l.title)).join('') : ''}
@@ -2063,6 +2061,11 @@ function srsPanel(cid){
       ${susp ? `<button class="btn btn-ghost btn-sm" onclick="srsUnsuspend('${cid}')">إرجاع المعلّقة (${rvNum(susp)})</button>` : ''}
       <button class="btn btn-ghost btn-sm" onclick="srsReset('${cid}')">تصفير تقدّم التكرار المتباعد</button>
     </details>
+    <dl class="srs-info">
+      <dt>ادرس الآن</dt><dd>للحفظ: ${rvNum(o.newPerDay)} بطاقة جديدة في اليوم، وكل منها تعود إليك بعد قليل للتثبيت.</dd>
+      <dt>جلسة كاملة</dt><dd>للمراجعة: كل البطاقات بالترتيب.</dd>
+      <dt>الحفظ</dt><dd>تقدّمك يُحفظ تلقائيًا في هذا الجهاز.</dd>
+    </dl>
   </div>`;
 }
 function srsSetOpt(cid, k, v){ const n = parseInt(v, 10); SRS.opts[cid] = SRS.opts[cid] || {}; if(n >= 0) SRS.opts[cid][k] = k === 'retention' ? Math.min(97, Math.max(70, n)) : n; else delete SRS.opts[cid][k]; srsSave(); render(); }
