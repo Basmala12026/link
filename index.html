@@ -1077,6 +1077,20 @@
   .srs-deck.all .srs-more{ margin:8px auto 0; }
   .srs-note.bottom{ margin:14px 0 0; }
   .rv-reset-stats{ display:block; margin:8px auto 0; background:none; border:0; color:var(--ink-soft); font:inherit; font-size:11.5px; text-decoration:underline; cursor:pointer; }
+  .srs-today{ font-size:12.5px; text-align:center; color:var(--ink-soft); margin:10px 0 8px; line-height:1.8; }
+  .srs-stats-btn{ display:flex; margin:0 auto 10px; align-items:center; gap:6px; } .srs-stats-btn svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; }
+  .srs-st{ border:1px solid var(--sage-pale); border-radius:14px; padding:12px; margin-bottom:12px; }
+  .srs-st h3{ margin:0 0 8px; font-size:14px; color:var(--sage-deep); text-align:center; }
+  .srs-st p{ margin:4px 0; font-size:12.5px; line-height:1.8; text-align:center; }
+  .srs-cal{ display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,1fr); grid-template-columns:repeat(18,1fr); gap:3px; }
+  .srs-cal i{ aspect-ratio:1; border-radius:3px; background:var(--sage-pale); cursor:pointer; }
+  .srs-cal i.l1{ background:#B9CBA9; } .srs-cal i.l2{ background:#95AF80; } .srs-cal i.l3{ background:#6F8F5A; } .srs-cal i.l4{ background:#4C6A3B; }
+  .srs-cal i.now{ outline:2px solid var(--ink); }
+  .srs-bars div{ display:flex; align-items:center; gap:8px; font-size:12px; margin:5px 0; }
+  .srs-bars span{ flex:none; width:92px; } .srs-bars i{ flex:1; height:10px; border-radius:6px; background:var(--sage-pale-2); overflow:hidden; }
+  .srs-bars b{ display:block; height:100%; background:var(--sage); border-radius:6px; }
+  .srs-bars b.n{ background:#3F6FB5; } .srs-bars b.l{ background:#B5543A; } .srs-bars b.r{ background:#5F8A47; } .srs-bars b.y{ background:#8FB478; }
+  .srs-bars em{ flex:none; width:34px; font-style:normal; font-weight:900; text-align:left; }
   .srs-restart{ background:none; border:0; color:var(--sage-deep); font:inherit; font-size:11.5px; text-decoration:underline; margin-top:6px; cursor:pointer; }
   .srs-deck-name{ text-align:center; font-weight:900; color:var(--sage-deep); margin-bottom:8px; }
   .srs-left{ text-align:center; font-size:13px; margin-bottom:8px; }
@@ -1869,8 +1883,8 @@ const SRS_CFG = {
 };
 const SRS_KEY = 'bs_srs_v1';
 let SRS = (function(){
-  try{ const r = JSON.parse(localStorage.getItem(SRS_KEY) || 'null'); if(r && r.cards) return { cards:r.cards, days:r.days || {}, opts:r.opts || {}, cram:r.cram || {} }; }catch(e){}
-  return { cards:{}, days:{}, opts:{}, cram:{} };
+  try{ const r = JSON.parse(localStorage.getItem(SRS_KEY) || 'null'); if(r && r.cards) return { cards:r.cards, days:r.days || {}, opts:r.opts || {}, cram:r.cram || {}, log:r.log || {} }; }catch(e){}
+  return { cards:{}, days:{}, opts:{}, cram:{}, log:{} };
 })();
 function srsSave(){ try{ localStorage.setItem(SRS_KEY, JSON.stringify(SRS)); }catch(e){ showToast('تعذّر حفظ التقدّم في هذا المتصفح'); } }
 function srsToday(now){ const d = new Date((now || Date.now()) - SRS_CFG.rollHour * 3600000); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
@@ -2050,6 +2064,53 @@ function srsDeckRow(cid, lid, title, extra){
   </div>`;
 }
 let SRS_SHOW_LESSONS = false;                /* الدروس مطوية حتى يُضغط السهم */
+function srsTime(sec){ return sec < 60 ? rvNum(Math.round(sec)) + ' ثانية' : rvNum(Math.round(sec / 60 * 10) / 10) + ' دقيقة'; }
+function srsTodayLine(cid){
+  const x = (SRS.log[cid] || {})[srsToday()];
+  return x && x.n ? `راجعت اليوم ${rvNum(x.n)} بطاقة في ${srsTime(x.sec)} (${rvNum(Math.round(x.sec / x.n * 10) / 10)} ثانية للبطاقة).` : 'لم تراجع أي بطاقة اليوم.';
+}
+/* إحصاءات على طريقة أنكي: اليوم، التقويم، المستحق القادم، عدد البطاقات، أزرار الإجابة */
+function renderSrsStats(){
+  const cid = state.rvCourseId, L = SRS.log[cid] || {}, today = srsToday(), x = L[today];
+  const box = (title, body) => `<section class="srs-st"><h3>${title}</h3>${body}</section>`;
+  const max = a => Math.max(1, ...a);
+  const bars = (rows) => { const m = max(rows.map(r => r[1])); return `<div class="srs-bars">${rows.map(r => `<div><span>${r[0]}</span><i><b class="${r[2] || ''}" style="width:${r[1] / m * 100}%"></b></i><em>${rvNum(r[1])}</em></div>`).join('')}</div>`; };
+  const todayHtml = x && x.n
+    ? `<p>${srsTodayLine(cid)}</p><p>«مجددًا»: ${rvNum(x.again)} (الصحيح ${rvNum(Math.round((x.n - x.again) / x.n * 100))}٪)</p>
+       <p>تعلّم: ${rvNum(x.learn)}، مراجعة: ${rvNum(x.review)}، إعادة تعلّم: ${rvNum(x.relearn)}، جلسة كاملة: ${rvNum(x.cram)}</p>`
+    : `<p>${srsTodayLine(cid)}</p>`;
+  /* التقويم: آخر ١٨ أسبوعًا، كل عمود أسبوع يبدأ بالأحد */
+  const dow = d => ((d + 4) % 7 + 7) % 7, start = today - dow(today) - 17 * 7;
+  const top = max(Object.values(L).map(v => v.n));
+  let cells = '';
+  for(let d = start; d <= today; d++){
+    const n = (L[d] || {}).n || 0, lv = n ? Math.min(4, Math.ceil(n / top * 4)) : 0;
+    const date = new Date(d * 86400000).toISOString().slice(0, 10);
+    cells += `<i class="l${lv}${d === today ? ' now' : ''}" title="${date}: ${n}" onclick="showToast('${date}: ' + rvNum(${n}) + ' بطاقة')"></i>`;
+  }
+  const days = Object.keys(L).filter(d => L[d].n).length;
+  const keys = srsKeys(cid), cards = keys.map(k => SRS.cards[k]);
+  const count = f => cards.filter(f).length;
+  const fc = [];
+  for(let i = 0; i <= 7; i++) fc.push([i === 0 ? 'اليوم' : i === 1 ? 'غدًا' : 'بعد ' + rvNum(i) + (i === 2 ? ' يومين' : ' أيام'),
+    count(c => c && !c.susp && c.st === 'review' && (i === 0 ? c.due <= today : c.due === today + i))]);
+  if(fc[2]) fc[2][0] = 'بعد يومين';
+  const btn = [0,1,2,3].map(i => Object.values(L).reduce((n, v) => n + ((v.btn || [])[i] || 0), 0));
+  return `
+  <button class="back-btn" onclick="setView('rvcourse',{rvCourseId:'${cid}'})">${RV_ICON_BACK} رجوع</button>
+  <div class="panel">
+    ${box('اليوم', todayHtml)}
+    ${box('التقويم', `<div class="srs-cal">${cells}</div><p>أيام المراجعة: ${rvNum(days)}</p>`)}
+    ${box('المستحق القادم', bars(fc))}
+    ${box('عدد البطاقات', bars([
+      ['جديدة', count(c => !c || (!c.susp && c.st === 'new')), 'n'],
+      ['تعلّم', count(c => c && !c.susp && (c.st === 'learn' || c.st === 'relearn')), 'l'],
+      ['حديثة (أقل من ٢١ يومًا)', count(c => c && !c.susp && c.st === 'review' && c.ivl < 21), 'y'],
+      ['ناضجة', count(c => c && !c.susp && c.st === 'review' && c.ivl >= 21), 'r'],
+      ['معلّقة', count(c => c && c.susp)]]))}
+    ${box('أزرار الإجابة', bars([['مجددًا', btn[0], 'l'], ['صعب', btn[1]], ['جيد', btn[2], 'r'], ['سهل', btn[3], 'n']]))}
+  </div>`;
+}
 function srsPanel(cid){
   if(!SRS_COURSES.includes(cid) || !rvLessons(cid).length) return '';
   const o = srsOpts(cid), susp = srsQueue(cid).susp;
@@ -2057,6 +2118,8 @@ function srsPanel(cid){
   <div class="srs-panel">
     ${srsDeckRow(cid, null, '', `<button class="srs-more${SRS_SHOW_LESSONS ? ' open' : ''}" aria-expanded="${SRS_SHOW_LESSONS}" onclick="SRS_SHOW_LESSONS = !SRS_SHOW_LESSONS; render()"><span>الدروس (${rvNum(rvLessons(cid).length)})</span><i>▾</i></button>`)}
     ${SRS_SHOW_LESSONS ? rvLessons(cid).map((l, i)=> srsDeckRow(cid, l.id, 'الدرس ' + rvNum(i + 1) + ': ' + l.title)).join('') : ''}
+    <p class="srs-today">${srsTodayLine(cid)}</p>
+    <button class="btn btn-ghost btn-sm srs-stats-btn" onclick="setView('rvstats',{rvCourseId:'${cid}'})">${RV_ICON_CHART} الإحصاءات</button>
     <details class="srs-opts"><summary>خيارات الرزمة</summary>
       <label>بطاقات جديدة في اليوم <input type="number" min="0" max="999" value="${o.newPerDay}" onchange="srsSetOpt('${cid}','newPerDay',this.value)"></label>
       <label>نسبة الاستذكار المطلوبة ٪ <input type="number" min="70" max="97" value="${o.retention}" onchange="srsSetOpt('${cid}','retention',this.value)"></label>
@@ -2072,7 +2135,7 @@ function srsEachKey(cid, fn){ srsKeys(cid).forEach(fn); }
 function srsUnsuspend(cid){ srsEachKey(cid, k=>{ if(SRS.cards[k]) delete SRS.cards[k].susp; }); srsSave(); render(); }
 function srsReset(cid){
   if(!confirm('ستُصفَّر إحصائيات بطاقات هذا المقرر وتقدّمها في هذا الجهاز، وتبقى النجوم. هل تريد المتابعة؟')) return;
-  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid];
+  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid]; delete SRS.log[cid];
   Object.keys(SRS.cram).forEach(k=>{ if(k.startsWith(cid + '|')) delete SRS.cram[k]; });
   Object.keys(RV_STORE.progress).forEach(k=>{ if(k.startsWith('L|' + cid + '|')) delete RV_STORE.progress[k]; });
   Object.keys(RV_STORE.lessons).forEach(k=>{ if(k.startsWith(cid + '|')) delete RV_STORE.lessons[k]; });
@@ -2106,7 +2169,8 @@ function srsCramFinish(cid, lid, cr){
 }
 function srsCramAnswer(ok){
   const s = state.srs, sc = srsScope(s.cid, s.lid), cr = SRS.cram[sc];
-  s.undo.push({ cram: JSON.stringify(cr), key: s.key, ok });
+  s.undo.push({ cram: JSON.stringify(cr), key: s.key, ok, log: srsLogCopy(s.cid) });
+  srsLog(s.cid, 'cram', ok ? 3 : 1, Math.min(60, (Date.now() - s.t0) / 1000));
   cr.queue = cr.queue.filter(k => k !== s.key);
   if(!ok){ cr.missed[s.key] = 1; cr.queue.splice(Math.min(5, cr.queue.length), 0, s.key); }
   rvRecord(srsBase(s.key), ok, Math.min(60, (Date.now() - s.t0) / 1000));
@@ -2127,11 +2191,21 @@ function srsPush(key){
   s.undo.push({ key, card: copy(key).card, sibs: srsSiblings(key).map(copy), day: Object.assign({}, srsDay(s.cid)) });
 }
 function srsNextCard(){ const s = state.srs; s.key = null; s.revealed = false; s.t0 = Date.now(); srsSave(); render(); window.scrollTo({ top:0, behavior:'smooth' }); }
+/* سجل المراجعات اليومي (لإحصاءات أنكي): العدد، «مجددًا»، الوقت، نوع البطاقة، الأزرار */
+const srsLogCopy = cid => { const x = (SRS.log[cid] || {})[srsToday()]; return x ? JSON.stringify(x) : null; };
+function srsLogRestore(cid, snap){ const L = SRS.log[cid] = SRS.log[cid] || {}; if(snap) L[srsToday()] = JSON.parse(snap); else delete L[srsToday()]; }
+function srsLog(cid, type, rating, sec){
+  const L = SRS.log[cid] = SRS.log[cid] || {}, t = srsToday();
+  const x = L[t] = L[t] || { n:0, again:0, sec:0, learn:0, review:0, relearn:0, cram:0, btn:[0,0,0,0] };
+  x.n++; x.sec += sec; x[type]++; x.btn[rating - 1]++; if(rating === 1) x.again++;
+}
 function srsAnswer(rating){
   const s = state.srs; if(!s || !s.key || !s.revealed) return;
   const key = s.key, old = SRS.cards[key], d = srsDay(s.cid);
   srsPush(key);
   s.undo[s.undo.length - 1].ok = rating > 1;
+  s.undo[s.undo.length - 1].log = srsLogCopy(s.cid);
+  srsLog(s.cid, !old || old.st === 'new' ? 'learn' : old.st, rating, Math.min(60, (Date.now() - s.t0) / 1000));
   if(!old || old.st === 'new'){ d.nw++; d.sinceNew = 0; }
   else if(old.st === 'review'){ d.rev++; d.sinceNew++; }
   SRS.cards[key] = srsSchedule(old, rating, Date.now(), key + '|' + ((old && old.reps) || 0), srsOpts(s.cid).retention);
@@ -2165,6 +2239,7 @@ function srsUndo(){
     SRS.days[s.cid] = u.day;
     if(u.ok !== undefined){ rvUnrecord(srsBase(u.key), u.ok); rvSave(); }
   }
+  if(u.log !== undefined) srsLogRestore(s.cid, u.log);
   s.key = u.key; s.revealed = false; s.t0 = Date.now(); srsSave(); render();
 }
 function srsBack(){ const cid = state.srs ? state.srs.cid : state.rvCourseId; setView('rvcourse', { rvCourseId:cid, srs:null }); }
@@ -2193,6 +2268,7 @@ function renderSrs(){
                        : (q.newAll ? 'بقية البطاقات الجديدة تأتيك في الأيام القادمة.' : 'عُد غدًا لترى ما استحق من المراجعة.');
     return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">${s.cram ? 'تقبّل الله، أتممت الجلسة كاملة' : 'أحسنت! أنهيت هذه الرزمة لهذا اليوم'}</div>
       <p>${msg}</p>
+      <p class="srs-today">${srsTodayLine(s.cid)}</p>
       <div class="rv-mode-actions" style="justify-content:center;">${undo}<button class="btn btn-primary" onclick="srsBack()">تم</button></div></div></div>`;
   }
   const base = srsBase(s.key), blank = srsBlankNo(s.key), it = rvFindCard(base), c = SRS.cards[s.key], now = Date.now();
@@ -3783,6 +3859,7 @@ function render(){
   else if(state.view==='rvflagged') html = renderReviewFlagged();
   else if(state.view==='rvstudy') html = renderReviewStudy();
   else if(state.view==='rvsrs') html = renderSrs();
+  else if(state.view==='rvstats') html = renderSrsStats();
   else if(state.view==='rvcompare') html = renderReviewCompare();
 
   html += `<div class="footer-note"><span onclick="handleAdminModeTap(event)" style="-webkit-tap-highlight-color:transparent; user-select:none;">مبادرة مستقلة غير تابعة لإدارة البرنامج</span><br><span class="pill-note">ساعة علم وساعة عمل</span></div>`;
