@@ -2643,14 +2643,15 @@ REVIEW_DATA['seerah'] = [
 ];
 
 /* ============================ التكرار المتباعد (على طريقة أنكي) ============================
-   خوارزمية أنكي الافتراضية (SM-2) بإعداداتها الأصلية. كل مقرر رزمة، وتقدّمها يُحفظ في جهاز الطالب (bs_srs_v1).
+   خوارزمية FSRS-6 (خيار أنكي الحديث) بمعاملاتها الافتراضية، وخطوات التعلّم كما في أنكي. كل مقرر رزمة، وتقدّمها يُحفظ في جهاز الطالب (bs_srs_v1).
    لتفعيلها لمقرر آخر: أضف معرّفه إلى SRS_COURSES. */
 const SRS_COURSES = ['seerah'];
 const SRS_CFG = {
   newPerDay:20, revPerDay:200,
   learn:[1,10], relearn:[10],                 /* بالدقائق */
   gradIvl:1, easyIvl:4,                       /* بالأيام */
-  startEase:2.5, minEase:1.3, easyBonus:1.3, hardIvl:1.2, ivlMod:1, newIvl:0, minIvl:1, maxIvl:36500,
+  retention:90, maxIvl:36500,                 /* نسبة الاستذكار المطلوبة ٪ وأقصى فترة */
+  w:[0.212,1.2931,2.3065,8.2956,6.4133,0.8334,3.0194,0.001,1.8722,0.1666,0.796,1.4835,0.0614,0.2629,1.6483,0.6014,1.8729,0.5425,0.0912,0.0658,0.1542],
   leech:8, aheadMin:20, rollHour:4            /* يبدأ اليوم الجديد ٤ فجرًا */
 };
 const SRS_KEY = 'bs_srs_v1';
@@ -2660,7 +2661,7 @@ let SRS = (function(){
 })();
 function srsSave(){ try{ localStorage.setItem(SRS_KEY, JSON.stringify(SRS)); }catch(e){ showToast('تعذّر حفظ التقدّم في هذا المتصفح'); } }
 function srsToday(now){ const d = new Date((now || Date.now()) - SRS_CFG.rollHour * 3600000); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
-function srsOpts(cid){ const o = SRS.opts[cid] || {}; return { newPerDay: o.newPerDay ?? SRS_CFG.newPerDay, revPerDay: o.revPerDay ?? SRS_CFG.revPerDay }; }
+function srsOpts(cid){ const o = SRS.opts[cid] || {}; return { retention: o.retention ?? SRS_CFG.retention, newPerDay: o.newPerDay ?? SRS_CFG.newPerDay, revPerDay: o.revPerDay ?? SRS_CFG.revPerDay }; }
 function srsDay(cid){
   const t = srsToday(); let d = SRS.days[cid];
   if(!d || d.day !== t) d = SRS.days[cid] = { day:t, nw:0, rev:0, sinceNew:0 };
@@ -2683,38 +2684,75 @@ function srsFuzz(ivl, seed, min){
   return Math.min(max, Math.max(min, Math.round(v)));
 }
 
+/* ---- ذاكرة البطاقة في FSRS: الثبات s (بالأيام) والصعوبة d (١–١٠) ---- */
+const srsClampD = d => Math.min(10, Math.max(1, d));
+const srsClampS = s => Math.min(SRS_CFG.maxIvl, Math.max(0.001, s));
+function srsInitD(g){ const w = SRS_CFG.w; return w[4] - Math.exp(w[5] * (g - 1)) + 1; }
+function srsMemory(c, g, today){
+  const w = SRS_CFG.w;
+  if(c.st === 'new') return { s: srsClampS(w[g - 1]), d: srsClampD(srsInitD(g)) };
+  const s = c.s || Math.max(0.1, c.ivl || 0), d = c.d || 5;         /* بطاقة محفوظة قبل FSRS */
+  const t = Math.max(0, today - (c.last ?? (c.st === 'review' ? c.due - c.ivl : today)));
+  let ns;
+  if(t < 1){                                                        /* مراجعة في اليوم نفسه */
+    let inc = Math.exp(w[17] * (g - 3 + w[18])) * Math.pow(s, -w[19]);
+    if(g >= 3) inc = Math.max(1, inc);
+    ns = s * inc;
+  } else {
+    const factor = Math.pow(0.9, -1 / w[20]) - 1;
+    const R = Math.pow(1 + factor * t / s, -w[20]);                 /* احتمال التذكّر الآن */
+    if(g === 1){
+      const f = w[11] * Math.pow(d, -w[12]) * (Math.pow(s + 1, w[13]) - 1) * Math.exp(w[14] * (1 - R));
+      ns = Math.min(f, s / Math.exp(w[17] * w[18]));
+    } else {
+      ns = s * (1 + Math.exp(w[8]) * (11 - d) * Math.pow(s, -w[9]) * (Math.exp(w[10] * (1 - R)) - 1)
+               * (g === 2 ? w[15] : 1) * (g === 4 ? w[16] : 1));
+    }
+  }
+  const damped = d + (-w[6] * (g - 3)) * (10 - d) / 9;
+  return { s: srsClampS(ns), d: srsClampD(w[7] * srsInitD(4) + (1 - w[7]) * damped) };
+}
+/* الفترة التي ينزل عندها احتمال التذكّر إلى النسبة المطلوبة */
+function srsInterval(s, retention){
+  const w = SRS_CFG.w, factor = Math.pow(0.9, -1 / w[20]) - 1;
+  return s / factor * (Math.pow(retention / 100, -1 / w[20]) - 1);
+}
+
 /* الجدولة: rating = ١ مجددًا، ٢ صعب، ٣ جيد، ٤ سهل. تُرجع حالة البطاقة الجديدة دون تعديل القديمة.
    seed فارغ = بلا تشتيت (لعرض المدة على الأزرار). */
-function srsSchedule(card, rating, now, seed){
-  const C = SRS_CFG, today = srsToday(now);
-  const c = Object.assign({ st:'new', step:0, ivl:0, ease:C.startEase, reps:0, lapses:0 }, card);
-  c.reps++;
+function srsSchedule(card, rating, now, seed, retention){
+  const C = SRS_CFG, today = srsToday(now), R = retention || C.retention;
+  const old = Object.assign({ st:'new', step:0, ivl:0, reps:0, lapses:0 }, card);
+  const c = Object.assign({}, old);
+  delete c.ease;
+  c.reps++; c.last = today;
+  const mem = {}; [1,2,3,4].forEach(g => mem[g] = srsMemory(old, g, today));
+  c.s = mem[rating].s; c.d = mem[rating].d;
+  const ivlOf = (g, min) => srsFuzz(srsInterval(mem[g].s, R), seed, min);
   const toReview = (ivl) => { c.st = 'review'; c.step = 0; c.ivl = ivl; c.due = today + ivl; };
   const toStep = (st, step, min) => { c.st = st; c.step = step; c.min = min; c.due = now + min * 60000; };
 
-  if(c.st === 'review'){
-    const late = Math.max(0, today - c.due), I = c.ivl;
+  if(old.st === 'review'){
     if(rating === 1){
-      c.lapses++; c.ease = Math.max(C.minEase, c.ease - 0.2);
-      c.ivl = Math.min(C.maxIvl, Math.max(C.minIvl, Math.round(I * C.newIvl)));
+      c.lapses++;
+      c.ivl = Math.max(1, ivlOf(1, 1));
       const over = c.lapses - C.leech;
       if(over >= 0 && over % Math.ceil(C.leech / 2) === 0) c.leech = true;
       if(C.relearn.length) toStep('relearn', 0, C.relearn[0]); else toReview(c.ivl);
       return c;
     }
-    const hard = srsFuzz(I * C.hardIvl * C.ivlMod, seed, I + 1);
-    const good = srsFuzz((I + late / 2) * c.ease * C.ivlMod, seed, Math.max(I, hard) + 1);
-    const easy = srsFuzz((I + late) * c.ease * C.easyBonus * C.ivlMod, seed, good + 1);
-    if(rating === 2){ c.ease = Math.max(C.minEase, c.ease - 0.15); toReview(hard); }
-    else if(rating === 3) toReview(good);
-    else { c.ease += 0.15; toReview(easy); }
+    let hard = ivlOf(2, 1), good = ivlOf(3, 1);
+    hard = Math.min(hard, good);
+    good = Math.max(good, hard + 1);
+    const easy = Math.max(ivlOf(4, 1), good + 1);
+    toReview(Math.min(C.maxIvl, rating === 2 ? hard : rating === 3 ? good : easy));
     return c;
   }
 
   /* جديدة أو قيد التعلّم أو إعادة التعلّم */
-  const re = c.st === 'relearn';
+  const re = old.st === 'relearn';
   const steps = re ? C.relearn : C.learn, st = re ? 'relearn' : 'learn';
-  const i = c.st === 'new' ? 0 : Math.min(c.step, steps.length - 1);
+  const i = old.st === 'new' ? 0 : Math.min(old.step, steps.length - 1);
   if(rating === 1) toStep(st, 0, steps[0]);
   else if(rating === 2){
     let m = steps[i];
@@ -2722,10 +2760,8 @@ function srsSchedule(card, rating, now, seed){
     toStep(st, i, m);
   } else if(rating === 3){
     if(i + 1 < steps.length) toStep(st, i + 1, steps[i + 1]);
-    else toReview(re ? c.ivl : srsFuzz(C.gradIvl, seed, 1));
-  } else {
-    toReview(re ? c.ivl + 1 : srsFuzz(C.easyIvl, seed, C.gradIvl + 1));
-  }
+    else toReview(ivlOf(3, 1));
+  } else toReview(Math.max(ivlOf(4, 1), ivlOf(3, 1) + 1));
   return c;
 }
 function srsDur(c, now){
@@ -2774,13 +2810,14 @@ function srsPanel(cid){
     <button class="btn btn-primary srs-start" onclick="srsOpen('${cid}')">${q.next ? 'ادرس الآن' : 'أنهيت مراجعة اليوم'}</button>
     <details class="srs-opts"><summary>خيارات الرزمة</summary>
       <label>بطاقات جديدة في اليوم <input type="number" min="0" max="999" value="${o.newPerDay}" onchange="srsSetOpt('${cid}','newPerDay',this.value)"></label>
+      <label>نسبة الاستذكار المطلوبة ٪ <input type="number" min="70" max="97" value="${o.retention}" onchange="srsSetOpt('${cid}','retention',this.value)"></label>
       <label>أقصى مراجعات في اليوم <input type="number" min="0" max="9999" value="${o.revPerDay}" onchange="srsSetOpt('${cid}','revPerDay',this.value)"></label>
       ${q.susp ? `<button class="btn btn-ghost btn-sm" onclick="srsUnsuspend('${cid}')">إرجاع المعلّقة (${rvNum(q.susp)})</button>` : ''}
       <button class="btn btn-ghost btn-sm" onclick="srsReset('${cid}')">تصفير تقدّم التكرار المتباعد</button>
     </details>
   </div>`;
 }
-function srsSetOpt(cid, k, v){ const n = parseInt(v, 10); SRS.opts[cid] = SRS.opts[cid] || {}; if(n >= 0) SRS.opts[cid][k] = n; else delete SRS.opts[cid][k]; srsSave(); render(); }
+function srsSetOpt(cid, k, v){ const n = parseInt(v, 10); SRS.opts[cid] = SRS.opts[cid] || {}; if(n >= 0) SRS.opts[cid][k] = k === 'retention' ? Math.min(97, Math.max(70, n)) : n; else delete SRS.opts[cid][k]; srsSave(); render(); }
 function srsEachKey(cid, fn){ rvLessons(cid).forEach(l => rvLessonKeys(cid, l, 'all').forEach(fn)); }
 function srsUnsuspend(cid){ srsEachKey(cid, k=>{ if(SRS.cards[k]) delete SRS.cards[k].susp; }); srsSave(); render(); }
 function srsReset(cid){
@@ -2804,14 +2841,14 @@ function srsAnswer(rating){
   s.undo[s.undo.length - 1].ok = rating > 1;
   if(!old || old.st === 'new'){ d.nw++; d.sinceNew = 0; }
   else if(old.st === 'review'){ d.rev++; d.sinceNew++; }
-  SRS.cards[key] = srsSchedule(old, rating, Date.now(), key + '|' + ((old && old.reps) || 0));
+  SRS.cards[key] = srsSchedule(old, rating, Date.now(), key + '|' + ((old && old.reps) || 0), srsOpts(s.cid).retention);
   rvRecord(key, rating > 1, Math.min(60, (Date.now() - s.t0) / 1000)); rvSave();
   srsNextCard();
 }
 function srsSuspend(){
   const s = state.srs; if(!s || !s.key) return;
   srsPush(s.key);
-  SRS.cards[s.key] = Object.assign({ st:'new', step:0, ivl:0, ease:SRS_CFG.startEase, reps:0, lapses:0 }, SRS.cards[s.key], { susp:true });
+  SRS.cards[s.key] = Object.assign({ st:'new', step:0, ivl:0, reps:0, lapses:0 }, SRS.cards[s.key], { susp:true });
   showToast('عُلّقت البطاقة');
   srsNextCard();
 }
@@ -2837,7 +2874,7 @@ function renderSrs(){
   }
   const it = rvFindCard(s.key), c = SRS.cards[s.key], now = Date.now();
   const cur = !c || c.st === 'new' ? 'new' : c.st === 'review' ? 'review' : 'learn';
-  const btn = (r, cls, label) => `<button class="srs-btn ${cls}" onclick="srsAnswer(${r})"><small>${srsDur(srsSchedule(c, r, now, ''), now)}</small><b>${label}</b></button>`;
+  const btn = (r, cls, label) => `<button class="srs-btn ${cls}" onclick="srsAnswer(${r})"><small>${srsDur(srsSchedule(c, r, now, '', srsOpts(s.cid).retention), now)}</small><b>${label}</b></button>`;
   return head + `
     ${srsCountsHtml(q, cur)}
     <div class="rv-card-bar">
