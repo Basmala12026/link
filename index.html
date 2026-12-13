@@ -1070,8 +1070,11 @@
   .srs-deck-btns{ display:flex; gap:8px; } .srs-deck-btns .btn{ flex:1; justify-content:center; }
   .srs-info{ display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:14px 0 0; padding:12px 0 0; border-top:1px dashed var(--sage-pale); font-size:12px; line-height:1.8; text-align:right; }
   .srs-info dt{ font-weight:900; color:var(--sage-deep); white-space:nowrap; } .srs-info dd{ margin:0; color:var(--ink); }
-  .srs-more{ width:100%; display:flex; justify-content:center; align-items:center; gap:8px; margin:0 0 10px; padding:10px; border:1px dashed var(--sage); border-radius:12px; background:none; color:var(--sage-deep); font:inherit; font-weight:900; font-size:13px; cursor:pointer; }
-  .srs-more i{ font-style:normal; font-size:16px; transition:transform .2s; } .srs-more.open i{ transform:rotate(180deg); }
+  .srs-more{ display:flex; justify-content:center; align-items:center; gap:6px; margin:0 auto 8px; padding:4px 12px; border:0; background:none; color:var(--sage-deep); opacity:.65; font:inherit; font-weight:700; font-size:12px; cursor:pointer; }
+  .srs-note{ font-size:12px; line-height:1.8; margin:0 0 10px; padding:8px 10px; border-radius:10px; background:var(--sage-pale); color:var(--sage-deep); text-align:center; }
+  .srs-note.review{ font-size:13px; }
+  .srs-more.open ~ .srs-deck{ opacity:.85; }
+  .srs-more i{ font-style:normal; font-size:13px; transition:transform .2s; } .srs-more.open i{ transform:rotate(180deg); }
   .srs-help-ways{ margin:8px 0; padding-inline-start:18px; font-size:13px; line-height:2; }
   .srs-restart{ background:none; border:0; color:var(--sage-deep); font:inherit; font-size:11.5px; text-decoration:underline; margin-top:6px; cursor:pointer; }
   .srs-deck-name{ text-align:center; font-weight:900; color:var(--sage-deep); margin-bottom:8px; }
@@ -2064,7 +2067,6 @@ function srsPanel(cid){
     <dl class="srs-info">
       <dt>ادرس الآن</dt><dd>للحفظ: ${rvNum(o.newPerDay)} بطاقة جديدة في اليوم، وكل منها تعود إليك بعد قليل للتثبيت.</dd>
       <dt>جلسة كاملة</dt><dd>للمراجعة: كل البطاقات بالترتيب.</dd>
-      <dt>الحفظ</dt><dd>تقدّمك يُحفظ تلقائيًا في هذا الجهاز.</dd>
     </dl>
   </div>`;
 }
@@ -2193,7 +2195,9 @@ function renderSrs(){
     ? `<div class="srs-answers two"><button class="srs-btn again" onclick="srsCramAnswer(false)"><b>مجددًا</b></button><button class="srs-btn good" onclick="srsCramAnswer(true)"><b>جيد</b></button></div>`
     : `<div class="srs-answers">${btn(1,'again','مجددًا')}${btn(2,'hard','صعب')}${btn(3,'good','جيد')}${btn(4,'easy','سهل')}</div>`;
   return head + `
-    ${s.cram ? `<div class="srs-left">بقي <b>${rvNum(cr.queue.length)}</b> من ${rvNum(cr.total)}</div>` : srsCountsHtml(q, cur)}
+    ${s.cram ? `<div class="srs-left">بقي <b>${rvNum(cr.queue.length)}</b> من ${rvNum(cr.total)}</div>
+      <p class="srs-note">تقدّمك يُحفظ تلقائيًا في هذا الجهاز، فاخرج متى شئت وأكمل من حيث وقفت.</p>` : srsCountsHtml(q, cur)}
+    ${!s.cram && cur !== 'new' && !q.nNew ? '<p class="srs-note review">انتهت البطاقات الجديدة، والآن <b>مراجعة</b> للتثبيت.</p>' : ''}
     <div class="rv-card-bar">
       ${!s.cram && c && c.leech ? '<span class="srs-leech">بطاقة عالقة</span>' : ''}${rvFlagBadges(base)}
       <span class="rv-flag-tools">${rvFlagButtons(base)}</span>
