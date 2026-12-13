@@ -1063,6 +1063,16 @@
   .srs-help-list li{ display:flex; align-items:center; gap:10px; font-size:13px; line-height:1.7; }
   .srs-help-list b{ flex:none; width:58px; text-align:center; border-radius:10px; padding:4px 0; color:#fff; font-size:12.5px; }
   .srs-help-list .again{ background:#B5543A; } .srs-help-list .hard{ background:#A87A24; } .srs-help-list .good{ background:#5F8A47; } .srs-help-list .easy{ background:#3F6FB5; }
+  .srs-about{ font-size:12.5px; line-height:1.9; margin:0 0 10px; color:var(--ink); text-align:right; }
+  .srs-deck{ border:1px solid var(--sage-pale); border-radius:14px; padding:10px 12px; margin-bottom:10px; background:var(--card); }
+  .srs-deck.all{ border:2px solid var(--sage); }
+  .srs-deck-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13.5px; text-align:right; }
+  .srs-deck-head span{ flex:none; font-size:11.5px; color:var(--sage-deep); }
+  .srs-deck-btns{ display:flex; gap:8px; } .srs-deck-btns .btn{ flex:1; justify-content:center; }
+  .srs-restart{ background:none; border:0; color:var(--sage-deep); font:inherit; font-size:11.5px; text-decoration:underline; margin-top:6px; cursor:pointer; }
+  .srs-deck-name{ text-align:center; font-weight:900; color:var(--sage-deep); margin-bottom:8px; }
+  .srs-left{ text-align:center; font-size:13px; margin-bottom:8px; }
+  .srs-answers.two{ grid-template-columns:1fr 1fr; }
   .srs-leech{ font-size:11px; font-weight:800; color:#A5472F; background:#FBE3D6; border-radius:999px; padding:2px 10px; }
 
   /* ===== تبويب «تعداد» (للمشرف): خرائط تعداد الأبواب ===== */
@@ -1851,12 +1861,12 @@ const SRS_CFG = {
 };
 const SRS_KEY = 'bs_srs_v1';
 let SRS = (function(){
-  try{ const r = JSON.parse(localStorage.getItem(SRS_KEY) || 'null'); if(r && r.cards) return { cards:r.cards, days:r.days || {}, opts:r.opts || {} }; }catch(e){}
-  return { cards:{}, days:{}, opts:{} };
+  try{ const r = JSON.parse(localStorage.getItem(SRS_KEY) || 'null'); if(r && r.cards) return { cards:r.cards, days:r.days || {}, opts:r.opts || {}, cram:r.cram || {} }; }catch(e){}
+  return { cards:{}, days:{}, opts:{}, cram:{} };
 })();
 function srsSave(){ try{ localStorage.setItem(SRS_KEY, JSON.stringify(SRS)); }catch(e){ showToast('تعذّر حفظ التقدّم في هذا المتصفح'); } }
 function srsToday(now){ const d = new Date((now || Date.now()) - SRS_CFG.rollHour * 3600000); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
-function srsOpts(cid){ const o = SRS.opts[cid] || {}; return { retention: o.retention ?? SRS_CFG.retention, newPerDay: o.newPerDay ?? SRS_CFG.newPerDay, revPerDay: o.revPerDay ?? SRS_CFG.revPerDay }; }
+function srsOpts(cid){ const o = SRS.opts[cid] || {}; return { retention: o.retention ?? SRS_CFG.retention, newPerDay: o.newPerDay ?? SRS_CFG.newPerDay, revPerDay: o.revPerDay ?? SRS_CFG.revPerDay, bury: !!o.bury }; }
 function srsDay(cid){
   const t = srsToday(); let d = SRS.days[cid];
   if(!d || d.day !== t) d = SRS.days[cid] = { day:t, nw:0, rev:0, sinceNew:0 };
@@ -1967,17 +1977,37 @@ function srsDur(c, now){
   return rvNum(Math.round(d / 365 * 10) / 10) + ' سنة';
 }
 
-/* طابور الرزمة: التعلّم المستحق أولًا، ثم المراجعة والجديد ممزوجين، ثم التعلّم القريب (خلال ٢٠ دقيقة) */
-function srsQueue(cid){
+/* كما في أنكي: كل فراغ في بطاقة الإكمال بطاقة مستقلة، ومفتاحها: مفتاح البطاقة#رقم الفراغ */
+const srsBase = k => String(k).split('#')[0];
+const srsBlankNo = k => { const i = String(k).indexOf('#'); return i < 0 ? null : Number(String(k).slice(i + 1)); };
+function srsDecks(cid, lid){ return rvLessons(cid).filter(l => lid == null || String(l.id) === String(lid)); }
+function srsKeys(cid, lid){
+  const out = [];
+  srsDecks(cid, lid).forEach(l => l.cards.forEach((card, i)=>{
+    const k = rvCardKey(cid, l.id, rvCardId(card, i));
+    const info = rvType(card) === 'cloze' ? rvClozeInfo(card) : null;
+    if(!info || !info.matched || info.blanks < 2){ out.push(k); return; }
+    for(let n = 0; n < info.blanks; n++){
+      if(SRS.cards[k] && !SRS.cards[k + '#' + n]) SRS.cards[k + '#' + n] = Object.assign({}, SRS.cards[k]);   /* تقدّم محفوظ قبل فصل الفراغات */
+      out.push(k + '#' + n);
+    }
+    delete SRS.cards[k];
+  }));
+  return out;
+}
+
+/* طابور الرزمة: التعلّم المستحق أولًا، ثم المراجعة والجديد ممزوجين، ثم التعلّم القريب (خلال ٢٠ دقيقة). lid فارغ = المقرر كله */
+function srsQueue(cid, lid){
   const now = Date.now(), today = srsToday(now), o = srsOpts(cid), d = srsDay(cid);
   const nw = [], rev = [], lrn = []; let susp = 0;
-  rvLessons(cid).forEach(l => rvLessonKeys(cid, l, 'all').forEach(k=>{
+  srsKeys(cid, lid).forEach(k=>{
     const c = SRS.cards[k];
     if(c && c.susp){ susp++; return; }
+    if(c && c.buried === today) return;
     if(!c || c.st === 'new') nw.push(k);
     else if(c.st === 'review'){ if(c.due <= today) rev.push(k); }
     else lrn.push(k);
-  }));
+  });
   rev.sort((a,b)=> (SRS.cards[a].due - SRS.cards[b].due) || (srsRand(a + today) - srsRand(b + today)));
   lrn.sort((a,b)=> SRS.cards[a].due - SRS.cards[b].due);
   const revLeft = Math.max(0, o.revPerDay - d.rev);
@@ -1995,39 +2025,94 @@ function srsCountsHtml(q, cur){
   const on = t => cur === t ? ' cur' : '';
   return `<div class="srs-counts"><span class="n${on('new')}"><b>${rvNum(q.nNew)}</b>جديدة</span><span class="l${on('learn')}"><b>${rvNum(q.nLrn)}</b>تعلّم</span><span class="r${on('review')}"><b>${rvNum(q.nRev)}</b>مراجعة</span></div>`;
 }
+const srsScope = (cid, lid) => cid + '|' + (lid == null ? 'all' : lid);
+const srsLidArg = lid => lid == null ? 'null' : `'${lid}'`;
+function srsDeckRow(cid, lid, title){
+  const q = srsQueue(cid, lid), cr = SRS.cram[srsScope(cid, lid)], total = srsKeys(cid, lid).length;
+  return `
+  <div class="srs-deck${lid == null ? ' all' : ''}">
+    <div class="srs-deck-head"><b>${escapeHtml(title)}</b><span>${rvNum(total)} بطاقة</span></div>
+    ${srsCountsHtml(q)}
+    <div class="srs-deck-btns">
+      <button class="btn btn-primary btn-sm" onclick="srsOpen('${cid}',${srsLidArg(lid)})">${q.next ? 'ادرس الآن' : 'أنهيت اليوم'}</button>
+      <button class="btn btn-ghost btn-sm" onclick="srsCram('${cid}',${srsLidArg(lid)})">${cr && cr.queue.length ? 'أكمل الختم (بقي ' + rvNum(cr.queue.length) + ')' : 'جلسة ختم'}</button>
+    </div>
+    ${cr && cr.queue.length ? `<button class="srs-restart" onclick="srsCram('${cid}',${srsLidArg(lid)},true)">ابدأ الختم من أوله</button>` : ''}
+  </div>`;
+}
 function srsPanel(cid){
   if(!SRS_COURSES.includes(cid) || !rvLessons(cid).length) return '';
-  const q = srsQueue(cid), o = srsOpts(cid);
+  const o = srsOpts(cid), susp = srsQueue(cid).susp;
   return `
   <div class="srs-panel">
-    <b class="srs-title">التكرار المتباعد</b>
-    ${srsCountsHtml(q)}
-    <button class="btn btn-primary srs-start" onclick="srsOpen('${cid}')">${q.next ? 'ادرس الآن' : 'أنهيت مراجعة اليوم'}</button>
+    <p class="srs-about"><b>ادرس الآن:</b> التكرار المتباعد، يعطيك المستحق فقط.<br><b>جلسة ختم:</b> كل البطاقات بالترتيب في جلسة واحدة، بلا حدّ يومي، ولا تغيّر مواعيد التكرار.</p>
+    ${srsDeckRow(cid, null, 'المقرر كله')}
+    ${rvLessons(cid).map((l, i)=> srsDeckRow(cid, l.id, 'الدرس ' + rvNum(i + 1) + ': ' + l.title)).join('')}
     <details class="srs-opts"><summary>خيارات الرزمة</summary>
       <label>بطاقات جديدة في اليوم <input type="number" min="0" max="999" value="${o.newPerDay}" onchange="srsSetOpt('${cid}','newPerDay',this.value)"></label>
       <label>نسبة الاستذكار المطلوبة ٪ <input type="number" min="70" max="97" value="${o.retention}" onchange="srsSetOpt('${cid}','retention',this.value)"></label>
       <label>أقصى مراجعات في اليوم <input type="number" min="0" max="9999" value="${o.revPerDay}" onchange="srsSetOpt('${cid}','revPerDay',this.value)"></label>
-      ${q.susp ? `<button class="btn btn-ghost btn-sm" onclick="srsUnsuspend('${cid}')">إرجاع المعلّقة (${rvNum(q.susp)})</button>` : ''}
+      <label>تأجيل فراغ البيت الآخر إلى الغد <input type="checkbox" ${o.bury ? 'checked' : ''} onchange="srsSetOpt('${cid}','bury',this.checked ? 1 : 0)"></label>
+      ${susp ? `<button class="btn btn-ghost btn-sm" onclick="srsUnsuspend('${cid}')">إرجاع المعلّقة (${rvNum(susp)})</button>` : ''}
       <button class="btn btn-ghost btn-sm" onclick="srsReset('${cid}')">تصفير تقدّم التكرار المتباعد</button>
     </details>
   </div>`;
 }
 function srsSetOpt(cid, k, v){ const n = parseInt(v, 10); SRS.opts[cid] = SRS.opts[cid] || {}; if(n >= 0) SRS.opts[cid][k] = k === 'retention' ? Math.min(97, Math.max(70, n)) : n; else delete SRS.opts[cid][k]; srsSave(); render(); }
-function srsEachKey(cid, fn){ rvLessons(cid).forEach(l => rvLessonKeys(cid, l, 'all').forEach(fn)); }
+function srsEachKey(cid, fn){ srsKeys(cid).forEach(fn); }
 function srsUnsuspend(cid){ srsEachKey(cid, k=>{ if(SRS.cards[k]) delete SRS.cards[k].susp; }); srsSave(); render(); }
 function srsReset(cid){
   if(!confirm('سيُحذف تقدّم التكرار المتباعد لهذا المقرر في هذا الجهاز. هل تريد المتابعة؟')) return;
-  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid]; srsSave(); render();
+  srsEachKey(cid, k=> delete SRS.cards[k]); delete SRS.days[cid];
+  Object.keys(SRS.cram).forEach(k=>{ if(k.startsWith(cid + '|')) delete SRS.cram[k]; }); srsSave(); render();
 }
-function srsOpen(cid){
+function srsOpen(cid, lid){
   rvMaybeSendVisit();
-  setView('rvsrs', { rvCourseId:cid, srs:{ cid, key:null, revealed:false, undo:[], t0:Date.now() } });
+  setView('rvsrs', { rvCourseId:cid, srs:{ cid, lid: lid == null ? null : lid, cram:false, key:null, revealed:false, undo:[], t0:Date.now() } });
+}
+/* جلسة الختم (كالرزمة المصفّاة في أنكي دون إعادة جدولة): «مجددًا» تعيد البطاقة بعد قليل، و«جيد» تخرجها */
+function srsCram(cid, lid, restart){
+  const sc = srsScope(cid, lid);
+  if(restart && !confirm('تبدأ الختم من أوله؟')) return;
+  if(restart || !SRS.cram[sc] || !SRS.cram[sc].queue.length){
+    const q = srsKeys(cid, lid).filter(k => !(SRS.cards[k] && SRS.cards[k].susp));
+    SRS.cram[sc] = { queue:q, total:q.length, missed:{} }; srsSave();
+  }
+  rvMaybeSendVisit();
+  setView('rvsrs', { rvCourseId:cid, srs:{ cid, lid: lid == null ? null : lid, cram:true, key:null, revealed:false, undo:[], t0:Date.now() } });
+}
+/* عند إتمام الختم تُحتسب الدروس في إحصاءات المنصة (أُتمّت، وبلا خطأ إن لم يُضغط «مجددًا») */
+function srsCramFinish(cid, lid, cr){
+  srsDecks(cid, lid).forEach(l=>{
+    const keys = srsKeys(cid, l.id), wrong = keys.filter(k => cr.missed[k]).length, perfect = wrong === 0;
+    const m = rvLessonMark(cid, l.id), pct = keys.length ? Math.round((keys.length - wrong) / keys.length * 100) : 0;
+    m.rounds++; if(perfect) m.perfect = true; m.best = Math.max(m.best || 0, pct);
+    RV_STORE.lessons[cid + '|' + l.id] = m; rvSendEvent(cid, l.id, perfect);
+  });
+  rvSave();
+}
+function srsCramAnswer(ok){
+  const s = state.srs, sc = srsScope(s.cid, s.lid), cr = SRS.cram[sc];
+  s.undo.push({ cram: JSON.stringify(cr), key: s.key, ok });
+  cr.queue = cr.queue.filter(k => k !== s.key);
+  if(!ok){ cr.missed[s.key] = 1; cr.queue.splice(Math.min(5, cr.queue.length), 0, s.key); }
+  rvRecord(srsBase(s.key), ok, Math.min(60, (Date.now() - s.t0) / 1000));
+  if(!cr.queue.length) srsCramFinish(s.cid, s.lid, cr);
+  rvSave();
+  srsNextCard();
 }
 function srsReveal(e){
   if(e && e.target.closest('button')) return;
   if(state.srs && !state.srs.revealed){ state.srs.revealed = true; render(); }
 }
-function srsPush(key){ const s = state.srs; s.undo.push({ key, card: SRS.cards[key] ? Object.assign({}, SRS.cards[key]) : null, day: Object.assign({}, srsDay(s.cid)) }); }
+function srsSiblings(key){
+  if(srsBlankNo(key) === null) return [];
+  return srsKeys(state.srs.cid).filter(k => k !== key && srsBase(k) === srsBase(key));
+}
+function srsPush(key){
+  const s = state.srs, copy = k => ({ k, card: SRS.cards[k] ? Object.assign({}, SRS.cards[k]) : null });
+  s.undo.push({ key, card: copy(key).card, sibs: srsSiblings(key).map(copy), day: Object.assign({}, srsDay(s.cid)) });
+}
 function srsNextCard(){ const s = state.srs; s.key = null; s.revealed = false; s.t0 = Date.now(); srsSave(); render(); window.scrollTo({ top:0, behavior:'smooth' }); }
 function srsAnswer(rating){
   const s = state.srs; if(!s || !s.key || !s.revealed) return;
@@ -2037,7 +2122,16 @@ function srsAnswer(rating){
   if(!old || old.st === 'new'){ d.nw++; d.sinceNew = 0; }
   else if(old.st === 'review'){ d.rev++; d.sinceNew++; }
   SRS.cards[key] = srsSchedule(old, rating, Date.now(), key + '|' + ((old && old.reps) || 0), srsOpts(s.cid).retention);
-  rvRecord(key, rating > 1, Math.min(60, (Date.now() - s.t0) / 1000)); rvSave();
+  delete SRS.cards[key].buried;
+  if(srsOpts(s.cid).bury){                      /* دفن البطاقات الأخت (الجديدة والمستحقة للمراجعة) إلى الغد */
+    const today = srsToday();
+    srsSiblings(key).forEach(k=>{
+      const c = SRS.cards[k];
+      if(!c || c.st === 'new' || (c.st === 'review' && c.due <= today))
+        SRS.cards[k] = Object.assign({ st:'new', step:0, ivl:0, reps:0, lapses:0 }, c, { buried:today });
+    });
+  }
+  rvRecord(srsBase(key), rating > 1, Math.min(60, (Date.now() - s.t0) / 1000)); rvSave();
   srsNextCard();
 }
 function srsSuspend(){
@@ -2049,38 +2143,54 @@ function srsSuspend(){
 }
 function srsUndo(){
   const s = state.srs, u = s && s.undo.pop(); if(!u) return;
-  if(u.card) SRS.cards[u.key] = u.card; else delete SRS.cards[u.key];
-  SRS.days[s.cid] = u.day;
-  if(u.ok !== undefined){ rvUnrecord(u.key, u.ok); rvSave(); }
+  if(u.cram){
+    SRS.cram[srsScope(s.cid, s.lid)] = JSON.parse(u.cram);
+    rvUnrecord(srsBase(u.key), u.ok); rvSave();
+  } else {
+    const put = (k, c) => { if(c) SRS.cards[k] = c; else delete SRS.cards[k]; };
+    put(u.key, u.card); (u.sibs || []).forEach(x => put(x.k, x.card));
+    SRS.days[s.cid] = u.day;
+    if(u.ok !== undefined){ rvUnrecord(srsBase(u.key), u.ok); rvSave(); }
+  }
   s.key = u.key; s.revealed = false; s.t0 = Date.now(); srsSave(); render();
 }
 function srsBack(){ const cid = state.srs ? state.srs.cid : state.rvCourseId; setView('rvcourse', { rvCourseId:cid, srs:null }); }
 function renderSrs(){
   const s = state.srs;
   if(!s) return `<button class="back-btn" onclick="srsBack()">${RV_ICON_BACK} رجوع</button>`;
-  const q = srsQueue(s.cid);
-  if(!s.key || !rvFindCard(s.key) || (SRS.cards[s.key] || {}).susp) s.key = q.next;
+  const cr = s.cram ? SRS.cram[srsScope(s.cid, s.lid)] : null;
+  const q = s.cram ? null : srsQueue(s.cid, s.lid);
+  const gone = k => !k || !rvFindCard(srsBase(k)) || (SRS.cards[k] || {}).susp;
+  if(s.cram){ cr.queue = cr.queue.filter(k => !gone(k)); s.key = cr.queue[0] || null; }
+  else if(gone(s.key)) s.key = q.next;
   const undo = s.undo.length ? `<button class="btn btn-ghost btn-sm" onclick="srsUndo()">تراجع</button>` : '';
-  const head = `<button class="back-btn" onclick="srsBack()">${RV_ICON_BACK} رجوع</button><div class="panel">`;
+  const li = rvLessons(s.cid).findIndex(l => String(l.id) === String(s.lid));
+  const name = (s.cram ? 'ختم: ' : '') + (li < 0 ? 'المقرر كله' : 'الدرس ' + rvNum(li + 1));
+  const head = `<button class="back-btn" onclick="srsBack()">${RV_ICON_BACK} رجوع</button><div class="panel"><div class="srs-deck-name">${name}</div>`;
   if(!s.key){
-    return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">أحسنت! أنهيت هذه الرزمة لهذا اليوم</div>
-      <p>${q.newAll ? 'بقية البطاقات الجديدة تأتيك في الأيام القادمة.' : 'عُد غدًا لترى ما استحق من المراجعة.'}</p>
+    const msg = s.cram ? `ختمت ${rvNum(cr.total)} بطاقة. ${Object.keys(cr.missed).length ? 'ضغطت «مجددًا» على ' + rvNum(Object.keys(cr.missed).length) + ' منها.' : 'بلا خطأ.'}`
+                       : (q.newAll ? 'بقية البطاقات الجديدة تأتيك في الأيام القادمة.' : 'عُد غدًا لترى ما استحق من المراجعة.');
+    return head + `<div class="rv-done"><div class="rv-done-ico">${RV_ICON_CHECK}</div><div class="rv-done-title">${s.cram ? 'تقبّل الله، أتممت الختم' : 'أحسنت! أنهيت هذه الرزمة لهذا اليوم'}</div>
+      <p>${msg}</p>
       <div class="rv-mode-actions" style="justify-content:center;">${undo}<button class="btn btn-primary" onclick="srsBack()">تم</button></div></div></div>`;
   }
-  const it = rvFindCard(s.key), c = SRS.cards[s.key], now = Date.now();
+  const base = srsBase(s.key), blank = srsBlankNo(s.key), it = rvFindCard(base), c = SRS.cards[s.key], now = Date.now();
   const cur = !c || c.st === 'new' ? 'new' : c.st === 'review' ? 'review' : 'learn';
   const btn = (r, cls, label) => `<button class="srs-btn ${cls}" onclick="srsAnswer(${r})"><small>${srsDur(srsSchedule(c, r, now, '', srsOpts(s.cid).retention), now)}</small><b>${label}</b></button>`;
+  /* فراغ البطاقة وحده مخفي، وبقية الفراغات ظاهرة */
+  const shown = blank === null ? [] : rvClozeInfo(it.card).answers.map((_, i) => i).filter(i => i !== blank);
+  const answers = s.cram
+    ? `<div class="srs-answers two"><button class="srs-btn again" onclick="srsCramAnswer(false)"><b>مجددًا</b></button><button class="srs-btn good" onclick="srsCramAnswer(true)"><b>جيد</b></button></div>`
+    : `<div class="srs-answers">${btn(1,'again','مجددًا')}${btn(2,'hard','صعب')}${btn(3,'good','جيد')}${btn(4,'easy','سهل')}</div>`;
   return head + `
-    ${srsCountsHtml(q, cur)}
+    ${s.cram ? `<div class="srs-left">بقي <b>${rvNum(cr.queue.length)}</b> من ${rvNum(cr.total)}</div>` : srsCountsHtml(q, cur)}
     <div class="rv-card-bar">
-      ${c && c.leech ? '<span class="srs-leech">بطاقة عالقة</span>' : ''}${rvFlagBadges(s.key)}
-      <span class="rv-flag-tools">${rvFlagButtons(s.key)}</span>
+      ${!s.cram && c && c.leech ? '<span class="srs-leech">بطاقة عالقة</span>' : ''}${rvFlagBadges(base)}
+      <span class="rv-flag-tools">${rvFlagButtons(base)}</span>
     </div>
-    <div onclick="srsReveal(event)">${rvCardHtml(it, { revealed:s.revealed, blanks:[], interactive:false })}</div>
-    ${s.revealed
-      ? `<div class="srs-answers">${btn(1,'again','مجددًا')}${btn(2,'hard','صعب')}${btn(3,'good','جيد')}${btn(4,'easy','سهل')}</div>`
-      : `<div class="rv-actions"><button class="btn btn-primary" onclick="srsReveal()">أظهر الجواب</button></div>`}
-    <div class="srs-tools">${undo}<button class="btn btn-ghost btn-sm" onclick="srsSuspend()">تعليق البطاقة</button></div>
+    <div onclick="srsReveal(event)">${rvCardHtml(it, { revealed:s.revealed, blanks:shown, focus:blank, interactive:false })}</div>
+    ${s.revealed ? answers : `<div class="rv-actions"><button class="btn btn-primary" onclick="srsReveal()">أظهر الجواب</button></div>`}
+    <div class="srs-tools">${undo}${s.cram ? '' : '<button class="btn btn-ghost btn-sm" onclick="srsSuspend()">تعليق البطاقة</button>'}</div>
   </div>`;
 }
 
@@ -2154,13 +2264,10 @@ function rvToggleFlag(key, kind){
 }
 function rvFlagButtons(key){
   return `
-    <button class="rv-flag-btn important ${rvFlag(key,'important')?'on':''}" title="بطاقة مهمة أرجع إليها" onclick="event.stopPropagation(); rvToggleFlag('${key}','important')">${RV_ICON_STAR}</button>
-    <button class="rv-flag-btn hard ${rvFlag(key,'hard')?'on':''}" title="بطاقة صعبة" onclick="event.stopPropagation(); rvToggleFlag('${key}','hard')">${RV_ICON_HARD}</button>`;
+    <button class="rv-flag-btn important ${rvFlag(key,'important')?'on':''}" title="بطاقة مهمة أرجع إليها" onclick="event.stopPropagation(); rvToggleFlag('${key}','important')">${RV_ICON_STAR}</button>`;
 }
 function rvFlagBadges(key){
-  const a = rvFlag(key,'important'), b = rvFlag(key,'hard');
-  if(!a && !b) return '';
-  return `<span class="rv-badges">${a?`<span class="rv-badge important" title="مهمة">${RV_ICON_STAR}</span>`:''}${b?`<span class="rv-badge hard" title="صعبة">${RV_ICON_HARD}</span>`:''}</span>`;
+  return rvFlag(key,'important') ? `<span class="rv-badges"><span class="rv-badge important" title="مهمة">${RV_ICON_STAR}</span></span>` : '';
 }
 
 /* ---- علامة «أُتمّ بلا خطأ» وأفضل نتيجة (خاصتان بكل مستخدم، محفوظتان في جهازه) ---- */
@@ -2529,22 +2636,14 @@ function rvCloseHelp(){
   closeModal();
 }
 function renderHelpModal(){
-  const row = (n, html) => `<li><span class="rv-help-n">${n}</span><span>${html}</span></li>`;
   return `
     <div class="modal-backdrop" onclick="if(event.target===this) rvCloseHelp()">
       <div class="modal-card rv-help">
         <button class="btn-ghost btn-sm modal-close rv-help-x" onclick="rvCloseHelp()" title="إغلاق">${RV_ICON_CLOSE}</button>
         <h3>كيف تعمل البطاقات؟</h3>
-        <ul class="rv-help-list">
-          ${row(1, 'اختر المقرر ثم الدرس، وستظهر بطاقاته بالترتيب. كل درس مقسّم إلى مراحل قصيرة نحتفل بك عند إتمام كلٍّ منها.')}
-          ${row(2, '<b>بطاقة السؤال:</b> اضغط عليها لتظهر بطاقة الجواب تحتها.<br><b>بطاقة الإكمال:</b> اضغط على الفراغ لتظهر كلمته، وإن كان فيها أكثر من فراغ فاضغط على كل فراغ.')}
-          ${row(3, 'بعد ظهور الجواب اختر: <b>عرفتها</b> أو <b>لم أعرفها</b>.')}
-          ${row(4, `علّم البطاقة بالنجمة <span class="rv-hi star">${RV_ICON_STAR}</span> إن كانت مهمة، أو بعلامة التنبيه <span class="rv-hi hard">${RV_ICON_HARD}</span> إن كانت صعبة، لتجدها في المستطيل أعلى الصفحة.`)}
-          ${row(5, 'تقدّمك يُحفظ تلقائيًا فتكمل من حيث وقفت، وتستطيع «إعادة التعيين» متى شئت. وعند نهاية الدرس تستعرض البطاقات التي لم تعرفها.')}
-          ${row(6, `وجدت خطأً؟ اضغط علم الإبلاغ <span class="rv-hi flag">${ICONS.flag || ''}</span> أعلى يمين البطاقة.`)}
-        </ul>
-        <h4 class="srs-help-h">التكرار المتباعد (في مقرر السيرة)</h4>
-        <p class="srs-help-p">طريقة أنكي: كل بطاقة ترجع لك قبل أن تنساها. ادخل المقرر واضغط «ادرس الآن»، وأجب في ذهنك، ثم «أظهر الجواب»، ثم قيّم نفسك بصدق:</p>
+        <p class="srs-help-p">ادخل المقرر، ثم اختر <b>المقرر كله</b> أو <b>درسًا بعينه</b>، وبعدها إحدى الطريقتين:</p>
+        <h4 class="srs-help-h">ادرس الآن (التكرار المتباعد)</h4>
+        <p class="srs-help-p">طريقة أنكي: كل بطاقة ترجع لك قبل أن تنساها. أجب في ذهنك، ثم «أظهر الجواب»، ثم قيّم نفسك بصدق:</p>
         <ul class="srs-help-list">
           <li><b class="again">مجددًا</b><span>ما عرفتها أو أخطأت فيها. ترجع بعد دقيقة تقريبًا.</span></li>
           <li><b class="hard">صعب</b><span>عرفتها بعد تعب وتردد. ترجع أقرب من «جيد».</span></li>
@@ -2553,7 +2652,10 @@ function renderHelpModal(){
         </ul>
         <p class="srs-help-p"><b>أهم قاعدة:</b> إن لم تعرف الجواب فاضغط «مجددًا» لا «صعب»؛ فـ«صعب» معناه أنك عرفته.</p>
         <p class="srs-help-p"><b>مثال البطاقة الجديدة:</b> «جيد» ترجع بعد ١٠ دقائق، ثم «جيد» مرة ثانية ترجع بعد يومين تقريبًا، ثم تتباعد. أما «سهل» من أول مرة فنحو ٨ أيام.</p>
-        <p class="srs-help-p">المدة المكتوبة فوق كل زر هي موعد رجوع البطاقة. الأرقام الثلاثة أعلى الشاشة: <b>جديدة</b> لم ترها، و<b>تعلّم</b> تتكرر اليوم، و<b>مراجعة</b> حان موعدها. يأتيك في اليوم ٢٠ بطاقة جديدة، وتغيّرها من «خيارات الرزمة». وتقدّمك محفوظ في جهازك هذا فقط.</p>
+        <p class="srs-help-p">المدة المكتوبة فوق كل زر هي موعد رجوع البطاقة. الأرقام الثلاثة: <b>جديدة</b> لم ترها، و<b>تعلّم</b> تتكرر اليوم، و<b>مراجعة</b> حان موعدها. يأتيك في اليوم ٢٠ بطاقة جديدة، وتغيّرها من «خيارات الرزمة».</p>
+        <h4 class="srs-help-h">جلسة ختم</h4>
+        <p class="srs-help-p">تمر على كل البطاقات بالترتيب بلا حدّ يومي، ولا تغيّر مواعيد التكرار. «مجددًا» تعيد البطاقة بعد قليل، و«جيد» تخرجها. وإن خرجت أكملت من حيث وقفت.</p>
+        <p class="srs-help-p">النجمة <span class="rv-hi star">${RV_ICON_STAR}</span> للبطاقة المهمة، وعلم الإبلاغ أعلى البطاقة إن وجدت خطأ. وتقدّمك محفوظ في جهازك هذا فقط.</p>
         <label class="rv-help-check"><input type="checkbox" id="rv-help-dont"> لا تُظهر هذه النافذة مرة أخرى</label>
         <div class="modal-actions"><button class="btn btn-primary btn-sm" onclick="rvCloseHelp()">فهمت</button></div>
       </div>
@@ -2563,16 +2665,11 @@ function renderHelpModal(){
 /* ---- صفحة مقررات المراجعة ---- */
 function renderReviewHome(){
   const nImp = rvFlaggedKeys('important').length;
-  const nHard = rvFlaggedKeys('hard').length;
   return `
   <div class="rv-strip" id="rv-strip">${rvStripHtml(RV_GLOBAL)}</div>
   <div class="rv-flagbox">
     <button class="rv-flagbox-half important" onclick="go('rvflagged',{rvFlagKind:'important'})">
       <span class="rv-flagbox-ico">${RV_ICON_STAR}</span><b>البطاقات المهمة</b><span class="rv-count">${rvNum(nImp)}</span>
-    </button>
-    <span class="rv-flagbox-sep"></span>
-    <button class="rv-flagbox-half hard" onclick="go('rvflagged',{rvFlagKind:'hard'})">
-      <span class="rv-flagbox-ico">${RV_ICON_HARD}</span><b>البطاقات الصعبة</b><span class="rv-count">${rvNum(nHard)}</span>
     </button>
   </div>
 
@@ -2611,7 +2708,7 @@ function renderReviewCourse(){
       <div><h2>${escapeHtml(c.name)}</h2><p>${rvNum(lessons.length)} دروس</p></div>
     </div>
     ${srsPanel(c.id)}
-    ${lessons.length ? `<div class="courses-grid rv-lessons">${lessons.map((ls,idx)=>{
+    ${SRS_COURSES.includes(c.id) ? '' : lessons.length ? `<div class="courses-grid rv-lessons">${lessons.map((ls,idx)=>{
       const sk = `L|${c.id}|${ls.id}|all`;
       const st = rvPeek(sk);
       const pct = st && st.total ? Math.round(st.done / st.total * 100) : 0;
@@ -2730,7 +2827,7 @@ function rvClozeInfo(card){
   return { parts, answers, blanks, groups, matched: blanks > 0 && blanks === answers.length };
 }
 /* shown: مصفوفة أرقام الفراغات الظاهرة، أو true لإظهار الكل. interactive: الفراغ يُنقر لإظهار كلمته */
-function rvClozeHtml(front, back, shown, interactive){
+function rvClozeHtml(front, back, shown, interactive, focus){
   const info = rvClozeInfo({ f:front, b:back });
   const all = shown === true;
   const list = Array.isArray(shown) ? shown : [];
@@ -2738,7 +2835,8 @@ function rvClozeHtml(front, back, shown, interactive){
   info.parts.forEach((p,i)=>{
     html += escapeHtml(p);
     if(i < info.blanks){
-      if(info.matched && (all || list.includes(i))) html += `<mark class="rv-ans">${escapeHtml(info.answers[i])}</mark>`;
+      if(info.matched && (all || list.includes(i)) && focus != null && i !== focus) html += escapeHtml(info.answers[i]);
+      else if(info.matched && (all || list.includes(i))) html += `<mark class="rv-ans">${escapeHtml(info.answers[i])}</mark>`;
       else if(!info.matched && (all || list.length)) html += `<span class="rv-blank"></span>`;
       else html += (interactive && i === list.length) ? `<span class="rv-blank tap"></span>` : `<span class="rv-blank${interactive ? ' wait' : ''}"></span>`;
     }
@@ -3073,7 +3171,7 @@ function rvCardHtml(it, o){
     return `
     <div class="rv-cloze-card ${o.revealed?'revealed':''}" ${o.interactive && !o.revealed ? 'onclick="rvRevealBlank()"' : ''}>
       ${report}${title}${matn}
-      <div class="rv-body">${hchip}<div class="rv-text">${rvClozeHtml(it.card.f, it.card.b, o.revealed ? true : (o.blanks || []), !!o.interactive && !o.revealed)}</div></div>
+      <div class="rv-body">${hchip}<div class="rv-text">${rvClozeHtml(it.card.f, it.card.b, o.revealed ? true : (o.blanks || []), !!o.interactive && !o.revealed, o.focus)}</div></div>
       ${hint}
     </div>`;
   }
