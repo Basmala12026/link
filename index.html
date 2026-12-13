@@ -2696,7 +2696,7 @@ function srsMemory(c, g, today){
   let ns;
   if(t < 1){                                                        /* مراجعة في اليوم نفسه */
     let inc = Math.exp(w[17] * (g - 3 + w[18])) * Math.pow(s, -w[19]);
-    if(g >= 3) inc = Math.max(1, inc);
+    if(g >= 2) inc = Math.max(1, inc);
     ns = s * inc;
   } else {
     const factor = Math.pow(0.9, -1 / w[20]) - 1;
