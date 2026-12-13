@@ -1079,6 +1079,7 @@
   .srs-deck.all .srs-deck-btns{ flex-direction:column; }
   .srs-deck.all .srs-more{ margin:8px auto 0; }
   .srs-note.bottom{ margin:14px 0 0; }
+  .rv-reset-stats{ display:block; margin:8px auto 0; background:none; border:0; color:var(--ink-soft); font:inherit; font-size:11.5px; text-decoration:underline; cursor:pointer; }
   .srs-restart{ background:none; border:0; color:var(--sage-deep); font:inherit; font-size:11.5px; text-decoration:underline; margin-top:6px; cursor:pointer; }
   .srs-deck-name{ text-align:center; font-weight:900; color:var(--sage-deep); margin-bottom:8px; }
   .srs-left{ text-align:center; font-size:13px; margin-bottom:8px; }
@@ -2065,7 +2066,7 @@ function srsPanel(cid){
       <label>أقصى مراجعات في اليوم <input type="number" min="0" max="9999" value="${o.revPerDay}" onchange="srsSetOpt('${cid}','revPerDay',this.value)"></label>
       <label>تأجيل فراغ البيت الآخر إلى الغد <input type="checkbox" ${o.bury ? 'checked' : ''} onchange="srsSetOpt('${cid}','bury',this.checked ? 1 : 0)"></label>
       ${susp ? `<button class="btn btn-ghost btn-sm" onclick="srsUnsuspend('${cid}')">إرجاع المعلّقة (${rvNum(susp)})</button>` : ''}
-      <button class="btn btn-ghost btn-sm" onclick="srsReset('${cid}')">تصفير إحصائيات البطاقات</button>
+      ${ADMIN_MODE ? `<button class="btn btn-ghost btn-sm" onclick="srsReset('${cid}')">تصفير عدّاداتي في هذا المقرر</button>` : ''}
     </details>
     <dl class="srs-info">
       <dt>ادرس الآن</dt><dd>للحفظ: ${rvNum(o.newPerDay)} بطاقة جديدة في اليوم، وكل منها تعود إليك بعد قليل للتثبيت.</dd>
@@ -2401,6 +2402,18 @@ function rvDeviceId(){
   }catch(e){ return 'anon'; }
 }
 let RV_GLOBAL = null;
+/* تصفير الإحصاءات من المديرة: لا يُحذف شيء، بل يُحفظ وقت التصفير (صف خاص في review_card_edits) وتُحسب الإحصاءات مما بعده */
+const RV_RESET_KEY = '__stats_reset';
+function rvResetAt(){ const v = (RV_EDITS[RV_RESET_KEY] || {}).back || ''; return isNaN(Date.parse(v)) ? '' : v; }
+async function rvResetGlobalStats(){
+  const at = new Date().toISOString();
+  try{
+    const { error } = await sb.from('review_card_edits').upsert({ card_key:RV_RESET_KEY, course_id:'all', back:at, deleted:false, updated_at:at }, { onConflict:'card_key' });
+    if(error) throw error;
+  }catch(e){ console.error('rvResetGlobalStats', e); showToast('تعذّر التصفير، حاول مرة أخرى'); return; }
+  RV_EDITS[RV_RESET_KEY] = { front:null, back:at, deleted:false };
+  RV_GLOBAL = null; render(); showToast('صُفّرت إحصائيات البطاقات');
+}
 async function rvSendEvent(courseId, lessonId, perfect){
   try{
     if(typeof sb === 'undefined') return;
@@ -2409,12 +2422,13 @@ async function rvSendEvent(courseId, lessonId, perfect){
   }catch(e){ console.error('rvSendEvent', e); }
 }
 let RV_GLOBAL_FAILED = false;
-async function rvMaybeSendVisit(){            /* يُسجَّل كل جهاز مرة واحدة عند فتحه أول بطاقة */
+async function rvMaybeSendVisit(){            /* يُسجَّل كل جهاز مرة واحدة (ومرة بعد كل تصفير) عند فتحه أول بطاقة */
   try{
-    if(typeof sb === 'undefined' || localStorage.getItem('bs_rv_visited')) return;
-    const { error } = await sb.from('review_visits').upsert({ device_id: rvDeviceId() }, { onConflict:'device_id', ignoreDuplicates:true });
+    const at = rvResetAt(), mark = at || '1';
+    if(typeof sb === 'undefined' || localStorage.getItem('bs_rv_visited') === mark) return;
+    const { error } = await sb.from('review_visits').upsert({ device_id: rvDeviceId() + (at ? '@' + Date.parse(at) : '') }, { onConflict:'device_id', ignoreDuplicates:true });
     if(error) throw error;
-    localStorage.setItem('bs_rv_visited', '1');
+    localStorage.setItem('bs_rv_visited', mark);
   }catch(e){ console.error('rvMaybeSendVisit', e); }
 }
 async function rvLoadGlobal(){
@@ -2422,7 +2436,9 @@ async function rvLoadGlobal(){
   const out = { perfect:null, top:null, students:null };
   let any = false;
   try{                                         /* دروس أُتمّت بلا خطأ + المقرر الأكثر مراجعة */
-    const { data, error } = await sb.from('review_events').select('device_id,course_id,lesson_id,perfect').limit(5000);
+    let eq = sb.from('review_events').select('device_id,course_id,lesson_id,perfect');
+    if(rvResetAt()) eq = eq.gt('created_at', rvResetAt());
+    const { data, error } = await eq.limit(5000);
     if(error) throw error;
     const perfectSet = new Set(), perCourse = {};
     (data || []).forEach(r=>{
@@ -2434,7 +2450,9 @@ async function rvLoadGlobal(){
     out.perfect = perfectSet.size; out.top = top; any = true;
   }catch(e){ console.error('rvLoadGlobal(events)', e); }
   try{                                         /* عدد من دخلوا التبويب */
-    const { count, error } = await sb.from('review_visits').select('device_id', { count:'exact', head:true });
+    let vq = sb.from('review_visits').select('device_id', { count:'exact', head:true });
+    if(rvResetAt()) vq = vq.gt('created_at', rvResetAt());
+    const { count, error } = await vq;
     if(error) throw error;
     if(typeof count === 'number'){ out.students = count; any = true; }
   }catch(e){ console.error('rvLoadGlobal(visits)', e); }
@@ -2700,6 +2718,7 @@ function renderReviewHome(){
       <span class="rv-flagbox-ico">${RV_ICON_STAR}</span><b>البطاقات المهمة</b><span class="rv-count">${rvNum(nImp)}</span>
     </button>
   </div>
+  ${ADMIN_MODE ? `<button class="rv-reset-stats" onclick="rvAdminOpen('resetStats','')">تصفير إحصائيات البطاقات (للمديرة)</button>` : ''}
 
   <div class="section-title"><span class="hint">اختر مقررًا لمراجعة دروسه</span></div>
   <div class="courses-grid">
@@ -3013,6 +3032,18 @@ function rvAdminOpen(mode, key){
 }
 function renderRvAdminModal(){
   const a = state.rvAdmin || {}, it = rvFindCard(a.key);
+  if(a.mode === 'resetStats') return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+      <h3>تصفير إحصائيات البطاقات</h3>
+      <p class="sub-note">ستبدأ إحصائيات البطاقات العامة (أعلى الصفحة) من الصفر لدى الجميع. لا تتأثر إحصائيات الأسئلة ولا تقدّم الطلاب.</p>
+      ${RV_ADMIN_OK ? '' : `<div class="field"><label>الرمز السري</label><input type="password" id="rv-admin-pass" placeholder="الرمز السري" onkeydown="if(event.key==='Enter') rvAdminSubmit()"></div>`}
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">إلغاء</button>
+        <button class="btn btn-primary btn-sm" onclick="rvAdminSubmit()">تصفير</button>
+      </div>
+    </div>
+  </div>`;
   if(!it) return '';
   const isEdit = a.mode === 'edit';
   const passField = RV_ADMIN_OK ? '' : `<div class="field"><label>الرمز السري</label><input type="password" id="rv-admin-pass" placeholder="الرمز السري" onkeydown="if(event.key==='Enter' && ${!isEdit}) rvAdminSubmit()"></div>`;
@@ -3042,6 +3073,7 @@ async function rvAdminSubmit(){
     if((el ? el.value : '') !== REF_ADMIN_PASS){ showToast('رمز غير صحيح'); return; }
     RV_ADMIN_OK = true;
   }
+  if(a.mode === 'resetStats'){ state.modal = null; state.rvAdmin = null; render(); await rvResetGlobalStats(); return; }
   const it = rvFindCard(a.key); if(!it){ closeModal(); return; }
   let row;
   if(a.mode === 'edit'){
